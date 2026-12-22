@@ -78,6 +78,24 @@
       }
     },
     {
+      "Sid": "PowerUserAccessSoloEnRolesDeAmplify",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::*:role/Amplify-kirologo-*",
+      "Condition": {
+        "ArnEquals": { "iam:PolicyARN": "arn:aws:iam::aws:policy/PowerUserAccess" }
+      }
+    },
+    {
+      "Sid": "BorrarRolesDeAmplifyDeKirologo",
+      "Effect": "Allow",
+      "Action": "iam:DeleteRole",
+      "Resource": "arn:aws:iam::*:role/Amplify-kirologo-*"
+    },
+    {
       "Sid": "PasarRolesSoloAAmplify",
       "Effect": "Allow",
       "Action": "iam:PassRole",

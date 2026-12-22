@@ -100,5 +100,14 @@ semilla: los saca la base desde el torneo.
 
 `docs/v2/politica-iam-despliegue.json` tiene la política mínima para quien despliega: Amplify Gen 3,
 la migración del hosting actual, la Lambda con SAM y la lectura de logs, todo en `us-east-1`.
-Pesa 4,3 kB: no cabe como política inline de un usuario IAM (máximo 2 kB), pero sí como inline de un
+Pesa 4,7 kB: no cabe como política inline de un usuario IAM (máximo 2 kB), pero sí como inline de un
 rol (máximo 10 kB) o como política administrada por el cliente (máximo 6 kB).
+
+## Registro de la fase con cuenta real
+
+- `aws amplifygen3 create` (CLI 2.44.6) creó el rol `Amplify-kirologo-production-role-26f3f921` y falló al
+  adjuntarle `arn:aws:iam::aws:policy/PowerUserAccess` (`iam:AttachRolePolicy`, 403), porque la política solo
+  permitía políticas con `Amplify` en el ARN. Tampoco pudo borrar el rol (`iam:DeleteRole`), que quedó
+  huérfano y el dueño eliminó a mano.
+- Ajuste: `politica-iam-despliegue.json` permite adjuntar/desasociar `PowerUserAccess` y borrar roles, solo
+  sobre `role/Amplify-kirologo-*`.
