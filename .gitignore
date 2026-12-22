@@ -42,3 +42,7 @@ bugs/
 # Resultados locales de tests
 .vitest/
 
+
+# Amplify Gen 3: secretos locales y estado del backend local
+.secrets/
+/amplify.local.json

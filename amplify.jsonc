@@ -1,0 +1,62 @@
+// Configuración de AWS Amplify Gen 3 (prueba de concepto V2).
+//
+// Convive con amplify.yml, que sigue sirviendo producción en Amplify Hosting.
+// Este archivo solo se usa si se crea la app Gen 3 con `aws amplifygen3 create`;
+// la migración del dominio kirologo.derocox.cloud es una decisión aparte.
+{
+  // Amplify exige minúsculas en el nombre de la app (^[a-z0-9][a-z0-9._-]*$).
+  // El nombre visible sigue siendo KiroLogo: es el appName de auth.
+  "name": "kirologo",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  "env": {
+    "preview": {},
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "KiroLogo",
+          // Producción no confía en el servidor de desarrollo.
+          "socialProviders": {
+            "google": {
+              "clientId": "REEMPLAZAR.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            },
+            "github": {
+              "clientId": "REEMPLAZAR",
+              "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
+            }
+          },
+          "account": {
+            "accountLinking": { "enabled": true, "trustedProviders": ["google", "github"] }
+          }
+        }
+      }
+    }
+  },
+  "backend": {
+    "auth": {
+      "appName": "KiroLogo",
+      // Sin "emailAndPassword": solo login social, no se guardan contraseñas.
+      "socialProviders": {
+        "google": {
+          "clientId": "REEMPLAZAR.apps.googleusercontent.com",
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+        },
+        "github": {
+          "clientId": "REEMPLAZAR",
+          "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
+        }
+      },
+      // Quien entra con Google y luego con GitHub usando el mismo correo sigue
+      // siendo la misma persona, con el mismo progreso.
+      "account": {
+        "accountLinking": { "enabled": true, "trustedProviders": ["google", "github"] }
+      },
+      // El servidor de Vite (npm run dev) en desarrollo local.
+      "trustedOrigins": ["http://localhost:5173"]
+    }
+  }
+}
