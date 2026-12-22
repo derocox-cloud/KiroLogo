@@ -1,0 +1,72 @@
+# Plantilla AWS SAM de la función que evalúa intentos de torneo (prueba de
+# concepto V2). Amplify Gen 3 no despliega Lambdas: se despliegan aparte con SAM,
+# una por entorno, y se conectan al backend con el permiso amplifygen3:Connect.
+#
+#   cd functions/evaluar-intento && npm ci && npm run build
+#   cd .. && sam deploy --guided --stack-name kirologo-evaluar-intento-preview \
+#     --parameter-overrides Entorno=preview ...
+#
+# El nombre de la pila debe empezar con `kirologo-`: SAM nombra el rol de
+# ejecución con ese prefijo, y la política docs/v2/politica-iam-despliegue.json
+# solo permite crear y pasar roles `kirologo-*`.
+#
+# Los valores de BackendUrl, PublishableKey y BranchArn salen de:
+#   aws amplifygen3 backend info --env preview --output json
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: KiroLogo - evaluacion de intentos de torneo en el servidor
+
+Parameters:
+  Entorno:
+    Type: String
+    AllowedValues: [preview, production]
+  BackendUrl:
+    Type: String
+  PublishableKey:
+    Type: String
+  BranchArn:
+    Type: String
+  OrigenPermitido:
+    Type: String
+    Description: Origen del sitio, por ejemplo https://kirologo.derocox.cloud
+
+Resources:
+  EvaluarIntento:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub kirologo-evaluar-intento-${Entorno}
+      CodeUri: evaluar-intento/dist/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 1024
+      # El peor reto del catálogo tarda ~0,5 s; la guarda de tiempo del intérprete
+      # corta a los 5 s. 10 s deja margen para las dos llamadas al backend.
+      Timeout: 10
+      # Tope de concurrencia: limita el costo si alguien abusa de la URL.
+      ReservedConcurrentExecutions: 10
+      Environment:
+        Variables:
+          AMPLIFY_BACKEND_URL: !Ref BackendUrl
+          AMPLIFY_BACKEND_PUBLISHABLE_KEY: !Ref PublishableKey
+          NODE_OPTIONS: --enable-source-maps
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: amplifygen3:Connect
+              Resource: !Ref BranchArn
+      # AuthType NONE es seguro aquí porque cada petición se valida con el token
+      # del jugador contra el backend antes de evaluar (ver la documentación de
+      # Amplify, "Connect an AWS Lambda function").
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins: [!Ref OrigenPermitido]
+          AllowHeaders: [authorization, content-type]
+          AllowMethods: [POST]
+          MaxAge: 300
+
+Outputs:
+  UrlEvaluarIntento:
+    Description: Valor para VITE_URL_EVALUAR_INTENTO del entorno
+    Value: !GetAtt EvaluarIntentoUrl.FunctionUrl

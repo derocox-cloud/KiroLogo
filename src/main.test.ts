@@ -1899,6 +1899,8 @@ describe('21.3 · estructura de archivos', () => {
   const AYUDAS_ADMITIDAS = new Set<string>([
     'azar/generadores-prueba.test.ts',
     'motor/doble-dibujo.test.ts',
+    // Prueba las migraciones SQL de migrations/ y sus políticas RLS: no hay módulo TS homónimo.
+    'servidor/migraciones.test.ts',
   ]);
 
   it('todo nombre de archivo y carpeta de src/ es kebab-case en minúsculas', () => {
