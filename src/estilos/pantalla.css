@@ -564,6 +564,22 @@ textarea {
   color: var(--sobre-acento, #150f26);
 }
 
+/*
+ * Dónde se separaron tu recorrido y el de Kiro. Va en el pie del lienzo, bajo las estrellas,
+ * para que al aparecer no mueva ningún lienzo. Se oculta con `hidden`, por eso la regla no
+ * declara `display`: uno de autor anularía el `display: none` del navegador y el mensaje
+ * vacío seguiría ocupando sitio. Los colores salen del tema.
+ */
+.kl-comparacion-divergencia {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-left: var(--borde-grueso) solid var(--color-diff-exceso);
+  border-radius: 0.5rem;
+  background: var(--color-fondo-panel);
+  color: var(--color-texto-primario);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
 .kl-capa-superposicion {
   z-index: 1;
 }

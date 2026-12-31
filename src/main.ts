@@ -942,6 +942,7 @@ export function crearAplicacion(deps: DependenciasAplicacion): Aplicacion {
   const comparacion: Comparacion = crearComparacion({
     contenedor: ranura('ranura-comparacion'),
     contenedorLeyenda: ranura('ranura-leyenda'),
+    contenedorDivergencia: ranura('ranura-divergencia'),
     diff,
     dibujarSuperposicion,
     anunciar: (texto) => {

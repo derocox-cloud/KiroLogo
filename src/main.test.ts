@@ -1010,6 +1010,39 @@ describe('main · con el juego.html real', () => {
       expect(anuncio).toMatch(/exceso de trazo del \d+\.\d %/);
     });
 
+    it('el mensaje de dónde se separaron las figuras va en el pie de «Tu figura» y no mueve su cabecera', () => {
+      const { app, avanzar } = arrancar0_1();
+      const cabecera = document.querySelector('.kl-lienzo-jugador .kl-lienzo-cabecera')!;
+      const hijosAntes = [...cabecera.children];
+
+      escribir(app, FALLA);
+      app.ejecutar();
+      avanzar(5000);
+      expect(estrellas()[0]).toBe('negada');
+
+      // El mensaje está visible y dice algo, en su propia ranura.
+      const mensaje = document.querySelector<HTMLElement>('#ranura-divergencia .kl-comparacion-divergencia');
+      expect(mensaje).not.toBeNull();
+      expect(mensaje!.hidden).toBe(false);
+      expect(mensaje!.textContent!.trim()).not.toBe('');
+
+      // La ranura está en el pie del lienzo del jugador, después de las estrellas.
+      const ranura = document.getElementById('ranura-divergencia')!;
+      const pie = document.querySelector('.kl-lienzo-jugador .kl-lienzo-pie')!;
+      const marcador = document.getElementById('ranura-marcador')!;
+      expect(ranura.parentElement).toBe(pie);
+      expect(
+        marcador.compareDocumentPosition(ranura) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      // Nada del mensaje queda en ninguna cabecera, y la de «Tu figura» no cambió.
+      expect(document.querySelectorAll('.kl-lienzo-cabecera .kl-comparacion-divergencia')).toHaveLength(0);
+      expect([...cabecera.children]).toEqual(hijosAntes);
+      // El hueco del botón sigue conteniendo solo el conmutador.
+      const dentroDelHueco = [...document.querySelectorAll('#ranura-comparacion .kl-comparacion *')];
+      expect(dentroDelHueco).toEqual([conmutador()]);
+    });
+
     it('un intento que acierta se queda en la vista normal y no anuncia comparación', () => {
       const { app, avanzar } = arrancar0_1();
       escribir(app, 'AVANZA 100');
@@ -4013,5 +4046,46 @@ describe('main · no-regresión de los mundos 0–2 (Property 2 — R1.5, R10.3)
     // No gana la estrella de economía: 3 instrucciones frente al presupuesto de 1.
     expect(cal!.economia.otorgada).toBe(false);
     expect(cal!.conteoJugador).toBe(3);
+  });
+});
+
+describe('pantalla.css · estilo del mensaje de divergencia', () => {
+  const CSS = readFileSync(join(RAIZ_SRC, 'estilos', 'pantalla.css'), 'utf8');
+
+  /** Texto de la sección «COMPARAR CON KIRO»: desde su cabecera hasta la siguiente. */
+  function seccionComparar(css: string): string | null {
+    const inicio = css.indexOf('COMPARAR CON KIRO');
+    if (inicio === -1) return null;
+    const siguiente = css.indexOf('/* ==========', inicio + 1);
+    return css.slice(inicio, siguiente === -1 ? undefined : siguiente);
+  }
+
+  it('la regla .kl-comparacion-divergencia toma sus colores del tema y no declara display', () => {
+    const seccion = seccionComparar(CSS);
+    expect(seccion, 'no se encontró la sección «COMPARAR CON KIRO» en pantalla.css').not.toBeNull();
+    const sinComentarios = seccion!.replace(/\/\*[\s\S]*?\*\//g, '');
+    const coincidencia = /(?:^|[}\s,])\.kl-comparacion-divergencia\s*\{([^}]*)\}/.exec(sinComentarios);
+    expect(coincidencia, 'no hay una regla .kl-comparacion-divergencia en la sección «COMPARAR CON KIRO»').not.toBeNull();
+
+    const declaraciones = coincidencia![1]!
+      .split(';')
+      .map((d) => d.trim())
+      .filter((d) => d !== '')
+      .map((d) => {
+        const corte = d.indexOf(':');
+        return { propiedad: d.slice(0, corte).trim().toLowerCase(), valor: d.slice(corte + 1).trim() };
+      });
+
+    // Un `display` de autor anularía el `display: none` de [hidden] y el mensaje vacío ocuparía sitio.
+    expect(declaraciones.map((d) => d.propiedad)).not.toContain('display');
+
+    const conColor = declaraciones.filter((d) => /^(color|background(-color|-image)?|border(-[a-z]+)*|outline(-color)?)$/.test(d.propiedad));
+    expect(conColor.length).toBeGreaterThan(0);
+    for (const d of conColor) {
+      // `border-radius` y similares no llevan color; solo se exige la variable donde hay un color.
+      if (/radius|width|style/.test(d.propiedad)) continue;
+      expect(d.valor, `${d.propiedad} debe usar var(--…)`).toMatch(/var\(\s*--/);
+      expect(d.valor, `${d.propiedad} no debe fijar colores literales`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    }
   });
 });

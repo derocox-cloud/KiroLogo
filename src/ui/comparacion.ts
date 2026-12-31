@@ -7,8 +7,9 @@
 // jugador active ningún control. Publica en la región `aria-live` el IoU y el exceso
 // redondeados. No ejecuta ningún programa.
 //
-// No crea ningún lienzo ni decide dónde va cada pieza: el botón y la leyenda se cuelgan de
-// los contenedores que reciba (`main.ts` los coloca donde la pantalla los quiere).
+// No crea ningún lienzo ni decide dónde va cada pieza: el botón, la leyenda y el mensaje de
+// divergencia se cuelgan de los contenedores que reciba (`main.ts` los coloca donde la
+// pantalla los quiere).
 
 import type { Veredicto } from '../motor/validador.js';
 import type { Segmento } from '../motor/segmentos.js';
@@ -33,6 +34,8 @@ export interface DependenciasComparacion {
   readonly contenedor: HTMLElement;
   /** Donde se cuelga la leyenda; por omisión, el mismo contenedor del botón. */
   readonly contenedorLeyenda?: HTMLElement;
+  /** Donde se cuelga el mensaje de divergencia; por omisión, junto al botón. */
+  readonly contenedorDivergencia?: HTMLElement;
   /** Diff que dibuja las tres regiones sobre la superposición. */
   readonly diff: Diff;
   /**
@@ -131,9 +134,10 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
   const raiz = doc.createElement('div');
   raiz.className = 'kl-comparacion';
 
-  // Mensaje de la reproducción en paralelo, bajo el lienzo: señala el paso donde
-  // los dos recorridos se separaron. Vacío mientras no haya divergencia. El resto
-  // del layout (lado a lado, superposición) lo coloca la pantalla vía ranuras.
+  // Mensaje de la reproducción en paralelo: señala el paso donde los dos recorridos se
+  // separaron. Vacío mientras no haya divergencia. Va en el contenedor que reciba, que la
+  // pantalla coloca bajo el lienzo, para que al aparecer no desplace ninguna figura. El
+  // resto del layout (lado a lado, superposición) lo coloca la pantalla vía ranuras.
   const mensajeDivergencia = doc.createElement('p');
   mensajeDivergencia.className = 'kl-comparacion-divergencia';
   mensajeDivergencia.hidden = true;
@@ -145,8 +149,8 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
   conmutador.title = 'Pone tu figura y la de Kiro en un solo lienzo y marca lo que coincide, lo que sobra y lo que falta';
   conmutador.textContent = TEXTO_CONMUTADOR;
   raiz.appendChild(conmutador);
-  raiz.appendChild(mensajeDivergencia);
   deps.contenedor.appendChild(raiz);
+  (deps.contenedorDivergencia ?? raiz).appendChild(mensajeDivergencia);
 
   // Leyenda de las tres regiones del diff. Cada una se nombra por lo que significa
   // y la muestra lleva su patrón de trazo (continuo, grueso, punteado) además del
@@ -204,6 +208,12 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
     deps.alCambiarVista?.(vista);
   }
 
+  /** Oculta el mensaje de divergencia y borra su texto. */
+  function ocultarDivergencia(): void {
+    mensajeDivergencia.hidden = true;
+    mensajeDivergencia.textContent = '';
+  }
+
   /**
    * Muestra, bajo el lienzo, el mensaje de la reproducción en paralelo: dónde se
    * separaron los dos recorridos. Lo oculta si no hay divergencia que señalar.
@@ -213,8 +223,7 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
     const resultado = ultimos.divergencia ?? null;
     const mensaje = resultado === null ? null : mensajeDeDivergencia(resultado);
     if (mensaje === null) {
-      mensajeDivergencia.hidden = true;
-      mensajeDivergencia.textContent = '';
+      ocultarDivergencia();
       return;
     }
     mensajeDivergencia.textContent = mensaje.mensaje;
@@ -248,6 +257,7 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
     restablecer(): void {
       ultimos = { segmentosReferencia: [], segmentosJugador: [], veredicto: null };
       vista = 'ladoALado';
+      ocultarDivergencia();
       pintarVista();
     },
 

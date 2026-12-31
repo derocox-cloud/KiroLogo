@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 
 import { describe, it, expect } from 'vitest';
 import {
@@ -11,6 +11,7 @@ import {
 import type { Diff, RegionesDiff, TrazosDiff } from './diff.js';
 import { crearMascara, LADO, type Veredicto, type Mascara } from '../motor/validador.js';
 import type { Segmento } from '../motor/segmentos.js';
+import { ejecutarEnParalelo, mensajeDeDivergencia } from '../motor/divergencia.js';
 
 function encender(m: Mascara, ix: number, iy: number): void {
   m[iy * LADO + ix] = 1;
@@ -409,5 +410,110 @@ describe('comparacion · sin estela del jugador', () => {
     const m = montar();
     m.comp.mostrar({ segmentosReferencia: SEG, segmentosJugador: [], veredicto: null });
     expect(m.anuncios.at(-1)).toContain('Todavía no hay estela');
+  });
+});
+
+describe('comparacion · mensaje de divergencia en su propio contenedor', () => {
+  function montarConContenedorPropio() {
+    const botones = document.createElement('div');
+    const pieDelJugador = document.createElement('div');
+    document.body.append(botones, pieDelJugador);
+    const comp = crearComparacion({
+      contenedor: botones,
+      contenedorDivergencia: pieDelJugador,
+      diff: { dibujar: () => {} },
+      dibujarSuperposicion: () => {},
+      anunciar: () => {},
+    });
+    return { comp, pieDelJugador };
+  }
+
+  it('cuelga el mensaje del contenedor aparte, fuera de la raíz, y lo borra al restablecer', () => {
+    const { comp, pieDelJugador } = montarConContenedorPropio();
+    const divergencia = ejecutarEnParalelo('AV 100', 'AV 40');
+    comp.mostrar({
+      segmentosReferencia: SEG,
+      segmentosJugador: SEG,
+      veredicto: veredictoNegado(),
+      divergencia,
+    });
+
+    const mensaje = pieDelJugador.querySelector<HTMLElement>('.kl-comparacion-divergencia');
+    expect(mensaje).not.toBeNull();
+    expect(mensaje!.hidden).toBe(false);
+    expect(mensaje!.textContent).not.toBe('');
+    expect(comp.raiz.querySelector('.kl-comparacion-divergencia')).toBeNull();
+    expect(comp.textoDivergencia()).toBe(mensaje!.textContent);
+
+    comp.restablecer();
+
+    expect(mensaje!.hidden).toBe(true);
+    expect(mensaje!.textContent).toBe('');
+    expect(comp.textoDivergencia()).toBe('');
+  });
+});
+describe('comparacion · el mensaje de divergencia sin contenedor propio', () => {
+  it('se monta y se muestra sin lanzar cuando no recibe contenedorDivergencia', () => {
+    const m = montar();
+    const divergencia = ejecutarEnParalelo('AV 100', 'AV 40');
+    expect(() =>
+      m.comp.mostrar({
+        segmentosReferencia: SEG,
+        segmentosJugador: SEG,
+        veredicto: veredictoNegado(),
+        divergencia,
+      }),
+    ).not.toThrow();
+  });
+
+  it('queda oculto y vacío con la precisión otorgada', () => {
+    const m = montar();
+    m.comp.mostrar({
+      segmentosReferencia: SEG,
+      segmentosJugador: SEG,
+      veredicto: veredictoOtorgado(),
+      divergencia: null,
+    });
+    expect(m.comp.textoDivergencia()).toBe('');
+    expect(m.comp.raiz.querySelector<HTMLElement>('.kl-comparacion-divergencia')!.hidden).toBe(true);
+  });
+
+  it('queda oculto y vacío sin estela del jugador', () => {
+    const m = montar();
+    m.comp.mostrar({
+      segmentosReferencia: SEG,
+      segmentosJugador: [],
+      veredicto: veredictoSinEstela(),
+      divergencia: ejecutarEnParalelo('AV 100', 'AV 40'),
+    });
+    expect(m.comp.textoDivergencia()).toBe('');
+    expect(m.comp.raiz.querySelector<HTMLElement>('.kl-comparacion-divergencia')!.hidden).toBe(true);
+  });
+
+  it('queda oculto y vacío sin resultado paralelo, ausente o nulo', () => {
+    for (const divergencia of [undefined, null]) {
+      const m = montar();
+      m.comp.mostrar({
+        segmentosReferencia: SEG,
+        segmentosJugador: SEG,
+        veredicto: veredictoNegado(),
+        divergencia,
+      });
+      expect(m.comp.textoDivergencia()).toBe('');
+      expect(m.comp.raiz.querySelector<HTMLElement>('.kl-comparacion-divergencia')!.hidden).toBe(true);
+    }
+  });
+
+  it('con divergencia y precisión negada muestra exactamente el texto de mensajeDeDivergencia', () => {
+    const m = montar();
+    const divergencia = ejecutarEnParalelo('AV 100', 'AV 40');
+    m.comp.mostrar({
+      segmentosReferencia: SEG,
+      segmentosJugador: SEG,
+      veredicto: veredictoNegado(),
+      divergencia,
+    });
+    expect(m.comp.textoDivergencia()).toBe(mensajeDeDivergencia(divergencia)!.mensaje);
+    expect(m.comp.textoDivergencia()).not.toBe('');
   });
 });
