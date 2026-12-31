@@ -6,7 +6,8 @@ El mensaje que señala dónde se separaron la figura de Kiro y la del jugador se
 cabecera de «Tu figura». Al aparecer, agranda la cabecera y empuja el cuadro del jugador hacia abajo,
 así que los dos lienzos dejan de estar alineados. El arreglo le da al mensaje una ranura propia en el
 pie del lienzo del jugador, debajo del marcador de estrellas, le da estilo desde el tema y hace que
-`restablecer()` lo borre.
+`restablecer()` lo borre. Después lo convierte en una tarjeta «Kiro señala:» con el color de acento,
+un botón «Ver en paralelo» y anuncio en la región `aria-live` (sección «La tarjeta «Kiro señala»»).
 
 Decisiones:
 
@@ -107,6 +108,34 @@ está oculto, su texto está vacío y `textoDivergencia()` devuelve `''`.
 
 **Validates: Requirements 2.4**
 
+### Property 5: La tarjeta dice quién habla y se ve como pista
+
+Para toda comparación con la precisión negada y divergencia, la tarjeta visible contiene, en este
+orden, un título con el texto «Kiro señala:» y la clase `kl-globo-emisor`, el texto de
+`mensajeDeDivergencia` y, si la pantalla provee la acción, el botón «Ver en paralelo». En
+`pantalla.css`, las reglas de la tarjeta usan `--acento` en el borde, no usan `--color-diff-exceso`,
+`--peligro` ni `--color-texto-error`, no declaran `display` ni `animation`, y el título, el texto y el
+botón tienen contraste de al menos 4,5:1 contra el fondo de la tarjeta.
+
+**Validates: Requirements 2.5, 2.6, 2.8, 3.8**
+
+### Property 6: El botón reutiliza la acción existente
+
+Para toda activación del botón «Ver en paralelo» de la tarjeta, se invoca exactamente una vez la
+función que recibió `crearComparacion` como `verEnParalelo`; en la pantalla real, esa función es la
+misma `verEnParalelo` de `main.ts` que usa el control, así que la reproducción en paralelo arranca y
+se registra como usada igual que desde el control. Sin la función, la tarjeta no tiene botón.
+
+**Validates: Requirements 2.7, 3.9**
+
+### Property 7: El lector de pantalla oye dónde se separaron
+
+Para toda comparación con la precisión negada y divergencia, el anuncio que la comparación entrega
+a `anunciar` termina con «Kiro señala: » seguido del texto de `mensajeDeDivergencia`. Sin
+divergencia, el anuncio es idéntico al de hoy (`textoAnuncio(v)`).
+
+**Validates: Requirements 2.9, 3.10**
+
 ### Property 4: Preservación fuera de la condición del bug
 
 Para toda entrada que no cumple la condición del bug, el código arreglado se comporta igual que el
@@ -202,3 +231,100 @@ Con `npm run dev`, fallar la precisión de un nivel del mundo 0 y comprobar que:
 - el mensaje aparece bajo las estrellas, con su estilo;
 - al pedir otro reto o cambiar de nivel, el mensaje desaparece;
 - el comportamiento se mantiene en los anchos de pantalla en que las columnas se apilan.
+
+## La tarjeta «Kiro señala»
+
+Con el mensaje en su sitio, el siguiente problema es que no se nota. Los requisitos 2.5 a 2.9
+convierten el párrafo en una tarjeta que dice quién habla, se ve como una pista y ofrece el paso
+siguiente.
+
+Decisiones:
+
+- **Título con la clase del globo.** El título es un `<p class="kl-globo-emisor
+  kl-comparacion-divergencia-titulo">Kiro señala:</p>`. Reutilizar `kl-globo-emisor` garantiza el
+  mismo estilo que «Kiro dice:» sin copiar sus declaraciones, y si el globo cambia, la tarjeta cambia
+  con él. El texto se escribe con mayúscula inicial y el estilo lo pasa a mayúsculas, como en el globo.
+- **Tarjeta con acento, sin rojo.** Borde de `--borde-grueso` en `--acento`, fondo
+  `--color-fondo-panel` y la sombra desplazada `--acento-sombra`, la misma que el cuadro de «Tu
+  figura». Así pesa como una estrella otorgada (borde de color y fondo propio) y se lee como algo de
+  Kiro y del jugador, no como un fallo. El fondo es un color sólido del tema, para que el contraste se
+  pueda comprobar con las fichas de `tema.css`.
+- **Botón que llama a la misma función.** `crearComparacion` recibe un `verEnParalelo?: () => void`
+  opcional. Si lo recibe, crea dentro de la tarjeta un `<button type="button"
+  class="kl-comparacion-paralelo">` con el texto «Ver en paralelo» y el mismo nombre accesible que el
+  control («Ver en paralelo mi recorrido y el de Kiro»), y su `click` llama a esa función. `main.ts`
+  pasa `verEnParalelo: () => verEnParalelo()`, la función que ya usan los controles. El botón no
+  necesita estado deshabilitado propio: la tarjeta solo está visible después de un intento concluido y
+  se oculta en cuanto empieza otro (`restablecer()`), que es justo cuando el control se deshabilita.
+- **Estilo del botón compartido.** Se añade `.kl-comparacion-paralelo` a la regla del conmutador
+  «Comparar con Kiro» (y a sus estados `:hover`), para que los dos botones de la comparación se vean
+  iguales. Su transición de hover ya la anula el bloque global de `prefers-reduced-motion`.
+- **Sin animación propia.** La tarjeta no declara `animation`. La única transición que la toca es la
+  del hover del botón, cubierta por el bloque global de movimiento reducido.
+- **Anuncio en el mismo canal.** El juego tiene una sola región `aria-live`, y la comparación ya
+  entrega su texto a `anunciar`, que `main.ts` publica junto con el fin del programa. Cuando hay
+  divergencia, la comparación añade al final de ese texto «Kiro señala: » y el mensaje. No se crea
+  otra región ni se usa `role="alert"`.
+- **`hidden` en el contenedor.** El atributo `hidden` sigue en el elemento
+  `.kl-comparacion-divergencia`, que ahora es un `<div>` que contiene el título, un
+  `<p class="kl-comparacion-divergencia-texto">` y el botón. Ocultar el contenedor oculta también el
+  botón, que deja de ser alcanzable con `Tab`. Ninguna regla de la tarjeta declara `display`.
+
+### Cambios
+
+**`src/ui/comparacion.ts`**
+
+- `mensajeDivergencia` pasa de `<p>` a `<div class="kl-comparacion-divergencia">` con tres hijos:
+  el título, el texto (`kl-comparacion-divergencia-texto`) y, si hay `deps.verEnParalelo`, el botón.
+- `mostrarDivergencia()` escribe el mensaje en el elemento del texto; `ocultarDivergencia()` vacía ese
+  elemento y pone `hidden`. `textoDivergencia()` devuelve el texto de ese elemento (sin el título).
+- En la rama de precisión negada, el anuncio es `textoAnuncio(v)` y, si el mensaje está visible,
+  ` Kiro señala: ${mensaje}` a continuación.
+- Agregar a `DependenciasComparacion` el campo `verEnParalelo?: () => void`.
+
+**`src/main.ts`**: pasar `verEnParalelo: () => verEnParalelo()` a `crearComparacion`.
+
+**`src/estilos/pantalla.css`** (solo la sección «COMPARAR CON KIRO»):
+
+```css
+.kl-comparacion-divergencia {
+  margin: 0;
+  padding: 0.75rem 0.95rem 0.85rem;
+  border: var(--borde-grueso) solid var(--acento);
+  border-radius: var(--radio-control);
+  background: var(--color-fondo-panel);
+  box-shadow: 0.3rem 0.3rem 0 var(--acento-sombra);
+  color: var(--color-texto-primario);
+}
+
+.kl-comparacion-divergencia-texto {
+  margin: 0 0 0.6rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+```
+
+y `.kl-comparacion-paralelo` junto a `.kl-comparacion-conmutador` en sus reglas.
+
+### Pruebas que cambian
+
+Dos pruebas de la primera parte de este arreglo cambian de forma, sin perder lo que exigen:
+
+- La prueba de estilo (`main.test.ts`, «la regla .kl-comparacion-divergencia toma sus colores del
+  tema…») sigue exigiendo colores del tema y ningún `display`, y además exige `--acento`, ninguna
+  variable de error ni `animation` (Property 5).
+- La prueba de restablecer (`comparacion.test.ts`, «cuelga el mensaje del contenedor aparte…») comprueba
+  que el elemento del texto queda vacío, en lugar del `textContent` del contenedor, que ahora incluye el
+  título fijo.
+
+### Pruebas nuevas
+
+- `comparacion.test.ts`: estructura y orden de la tarjeta (Property 5), botón que llama una vez a
+  `verEnParalelo` con clic y sin botón cuando no se pasa (Property 6), anuncio con y sin divergencia
+  (Property 7), y botón no alcanzable con la tarjeta oculta (requisito 3.8).
+- `main.test.ts`: con el `juego.html` real, fallar la precisión, comprobar que la tarjeta tiene el
+  título y el botón, que activar el botón arranca la reproducción en paralelo igual que el control (el
+  anuncio «Reproducción en paralelo: …» llega a la región `aria-live`) y que la región `aria-live`
+  contiene «Kiro señala:» y el mensaje. Contraste AA del título, el texto y el botón contra el fondo de
+  la tarjeta, con las ayudas `contraste` y `leerVariableTema` que ya usa ese archivo.
+- La Property 1 (alineación, cabecera intacta) y las de preservación siguen en verde sin cambios.

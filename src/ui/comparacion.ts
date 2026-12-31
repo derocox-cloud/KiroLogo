@@ -51,6 +51,12 @@ export interface DependenciasComparacion {
    * estado del conmutador y de la leyenda.
    */
   readonly alCambiarVista?: (vista: Vista) => void;
+  /**
+   * Pide ver los dos recorridos en paralelo. Es la misma acción que el control «Ver en
+   * paralelo», así que la tarjeta de divergencia ofrece el paso siguiente sin duplicar la
+   * lógica. Opcional: sin ella, la tarjeta no lleva botón.
+   */
+  readonly verEnParalelo?: () => void;
 }
 
 // ============================================================================
@@ -104,7 +110,7 @@ export interface Comparacion {
   readonly conmutador: HTMLButtonElement;
   /** Leyenda de las tres regiones del diff; solo se ve en la superposición. */
   readonly leyenda: HTMLElement;
-  /** Texto visible del mensaje de divergencia bajo el lienzo (vacío si no hay). */
+  /** Texto visible del mensaje de divergencia bajo el lienzo, sin el título (vacío si no hay). */
   textoDivergencia(): string;
   /** Vista en curso. */
   vista(): Vista;
@@ -121,6 +127,12 @@ export interface Comparacion {
   redibujar(): void;
 }
 
+/**
+ * Quién habla en la tarjeta de divergencia. El mensaje está en primera persona y ese «yo»
+ * es Kiro: el título lo dice en pantalla y el anuncio lo repite para el lector de pantalla.
+ */
+const TITULO_DIVERGENCIA = 'Kiro señala:';
+
 /** Orden de la leyenda: primero lo que está bien, luego lo que hay que corregir. */
 const ESTADOS_LEYENDA: readonly EstadoDiff[] = ['coincidencia', 'exceso', 'falta'];
 
@@ -134,13 +146,40 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
   const raiz = doc.createElement('div');
   raiz.className = 'kl-comparacion';
 
-  // Mensaje de la reproducción en paralelo: señala el paso donde los dos recorridos se
-  // separaron. Vacío mientras no haya divergencia. Va en el contenedor que reciba, que la
+  // Tarjeta de la reproducción en paralelo: señala el paso donde los dos recorridos se
+  // separaron. Oculta mientras no haya divergencia. Va en el contenedor que reciba, que la
   // pantalla coloca bajo el lienzo, para que al aparecer no desplace ninguna figura. El
   // resto del layout (lado a lado, superposición) lo coloca la pantalla vía ranuras.
-  const mensajeDivergencia = doc.createElement('p');
+  //
+  // El mensaje dice «yo» y ese «yo» es Kiro, así que el título usa la misma clase que
+  // «Kiro dice:» del globo: es una pista de Kiro, no un error. `hidden` va en el contenedor
+  // para que ocultarlo oculte también el botón y este deje de ser alcanzable con Tab.
+  const mensajeDivergencia = doc.createElement('div');
   mensajeDivergencia.className = 'kl-comparacion-divergencia';
   mensajeDivergencia.hidden = true;
+
+  const tituloDivergencia = doc.createElement('p');
+  tituloDivergencia.className = 'kl-globo-emisor kl-comparacion-divergencia-titulo';
+  tituloDivergencia.textContent = TITULO_DIVERGENCIA;
+  mensajeDivergencia.appendChild(tituloDivergencia);
+
+  const textoMensajeDivergencia = doc.createElement('p');
+  textoMensajeDivergencia.className = 'kl-comparacion-divergencia-texto';
+  mensajeDivergencia.appendChild(textoMensajeDivergencia);
+
+  // El botón reutiliza la acción del control «Ver en paralelo» y su nombre accesible: es
+  // el paso siguiente natural tras leer dónde se separaron. No necesita estado propio
+  // porque la tarjeta solo se ve tras un intento concluido y se oculta al empezar otro.
+  const verEnParalelo = deps.verEnParalelo;
+  if (verEnParalelo !== undefined) {
+    const botonParalelo = doc.createElement('button');
+    botonParalelo.type = 'button';
+    botonParalelo.className = 'kl-comparacion-paralelo';
+    botonParalelo.setAttribute('aria-label', 'Ver en paralelo mi recorrido y el de Kiro');
+    botonParalelo.textContent = 'Ver en paralelo';
+    botonParalelo.addEventListener('click', () => verEnParalelo());
+    mensajeDivergencia.appendChild(botonParalelo);
+  }
 
   const conmutador = doc.createElement('button');
   conmutador.type = 'button';
@@ -208,10 +247,10 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
     deps.alCambiarVista?.(vista);
   }
 
-  /** Oculta el mensaje de divergencia y borra su texto. */
+  /** Oculta la tarjeta de divergencia y borra su texto; el título es fijo y se conserva. */
   function ocultarDivergencia(): void {
     mensajeDivergencia.hidden = true;
-    mensajeDivergencia.textContent = '';
+    textoMensajeDivergencia.textContent = '';
   }
 
   /**
@@ -226,7 +265,7 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
       ocultarDivergencia();
       return;
     }
-    mensajeDivergencia.textContent = mensaje.mensaje;
+    textoMensajeDivergencia.textContent = mensaje.mensaje;
     mensajeDivergencia.hidden = false;
   }
 
@@ -245,7 +284,7 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
     leyenda,
 
     textoDivergencia(): string {
-      return mensajeDivergencia.hidden ? '' : (mensajeDivergencia.textContent ?? '');
+      return mensajeDivergencia.hidden ? '' : (textoMensajeDivergencia.textContent ?? '');
     },
 
     vista(): Vista {
@@ -286,11 +325,15 @@ export function crearComparacion(deps: DependenciasComparacion): Comparacion {
 
       if (!v.coincide) {
         // Estrella de precisión negada: pasa a superposición, dibuja el diff y
-        // muestra, bajo el lienzo, dónde se separaron los dos recorridos.
+        // muestra, bajo el lienzo, dónde se separaron los dos recorridos. El juego tiene
+        // una sola región `aria-live`: el mensaje de Kiro se añade al mismo anuncio en
+        // lugar de abrir otra región, que competiría con esta.
         vista = 'superposicion';
         pintarVista();
         mostrarDivergencia();
-        deps.anunciar(textoAnuncio(v));
+        const anuncio = textoAnuncio(v);
+        const mensaje = mensajeDivergencia.hidden ? '' : (textoMensajeDivergencia.textContent ?? '');
+        deps.anunciar(mensaje === '' ? anuncio : `${anuncio} ${TITULO_DIVERGENCIA} ${mensaje}`);
       } else if (vista === 'superposicion') {
         // Precisión otorgada con la superposición abierta: que no se quede con lo anterior.
         pintarVista();

@@ -540,7 +540,8 @@ textarea {
  * capas de la figura (lleva su propio fondo y cuadrícula) y sobre ella el diff marca lo que
  * coincide, lo que sobra y lo que falta. Se activa sola cuando fallas la precisión.
  */
-.kl-comparacion-conmutador {
+.kl-comparacion-conmutador,
+.kl-comparacion-paralelo {
   padding: 0.42rem 0.95rem;
   border: var(--borde-grueso, 2px) solid var(--secundario, #7c68c9);
   border-radius: 99px;
@@ -553,7 +554,8 @@ textarea {
   transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.kl-comparacion-conmutador:hover {
+.kl-comparacion-conmutador:hover,
+.kl-comparacion-paralelo:hover {
   border-color: var(--acento, #a78bfa);
   transform: translateY(-1px);
 }
@@ -565,20 +567,29 @@ textarea {
 }
 
 /*
- * Dónde se separaron tu recorrido y el de Kiro. Va en el pie del lienzo, bajo las estrellas,
- * para que al aparecer no mueva ningún lienzo. Se oculta con `hidden`, por eso la regla no
- * declara `display`: uno de autor anularía el `display: none` del navegador y el mensaje
- * vacío seguiría ocupando sitio. Los colores salen del tema.
+ * La tarjeta «Kiro señala»: dónde se separaron tu recorrido y el de Kiro. Habla Kiro y es una
+ * pista, no un error, así que lleva el acento y la misma sombra que el cuadro de «Tu figura»,
+ * nunca los colores del diff que marcan lo que sobra. Va en el pie del lienzo, bajo las
+ * estrellas, para que al aparecer no mueva ningún lienzo. Se oculta con `hidden`, por eso
+ * ninguna regla de la tarjeta declara `display`: uno de autor anularía el `display: none` del
+ * navegador y la tarjeta vacía seguiría ocupando sitio y dejando su botón al alcance de Tab.
+ * No tiene animación propia: lo único que se mueve es el hover del botón, que el bloque de
+ * movimiento reducido ya anula.
  */
 .kl-comparacion-divergencia {
   margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-left: var(--borde-grueso) solid var(--color-diff-exceso);
-  border-radius: 0.5rem;
+  padding: 0.75rem 0.95rem 0.85rem;
+  border: var(--borde-grueso) solid var(--acento);
+  border-radius: var(--radio-control);
   background: var(--color-fondo-panel);
+  box-shadow: 0.3rem 0.3rem 0 var(--acento-sombra);
   color: var(--color-texto-primario);
-  font-size: 0.9rem;
-  line-height: 1.4;
+}
+
+.kl-comparacion-divergencia-texto {
+  margin: 0 0 0.6rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
 }
 .kl-capa-superposicion {
   z-index: 1;

@@ -945,6 +945,8 @@ export function crearAplicacion(deps: DependenciasAplicacion): Aplicacion {
     contenedorDivergencia: ranura('ranura-divergencia'),
     diff,
     dibujarSuperposicion,
+    // La misma acción que el control «Ver en paralelo».
+    verEnParalelo: () => verEnParalelo(),
     anunciar: (texto) => {
       anuncioComparacion = texto;
     },

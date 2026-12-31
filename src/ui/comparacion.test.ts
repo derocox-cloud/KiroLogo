@@ -443,13 +443,109 @@ describe('comparacion · mensaje de divergencia en su propio contenedor', () => 
     expect(mensaje!.hidden).toBe(false);
     expect(mensaje!.textContent).not.toBe('');
     expect(comp.raiz.querySelector('.kl-comparacion-divergencia')).toBeNull();
-    expect(comp.textoDivergencia()).toBe(mensaje!.textContent);
+    expect(comp.textoDivergencia()).toBe(
+      mensaje!.querySelector('.kl-comparacion-divergencia-texto')!.textContent,
+    );
 
     comp.restablecer();
 
     expect(mensaje!.hidden).toBe(true);
-    expect(mensaje!.textContent).toBe('');
+    // El contenedor conserva el título fijo «Kiro señala:»; lo que se vacía es el texto del mensaje.
+    expect(mensaje!.querySelector('.kl-comparacion-divergencia-texto')!.textContent).toBe('');
     expect(comp.textoDivergencia()).toBe('');
+  });
+});
+
+describe('comparacion · la tarjeta «Kiro señala»', () => {
+  function montarTarjeta(verEnParalelo?: () => void) {
+    const botones = document.createElement('div');
+    const pieDelJugador = document.createElement('div');
+    document.body.append(botones, pieDelJugador);
+    const anuncios: string[] = [];
+    const comp = crearComparacion({
+      contenedor: botones,
+      contenedorDivergencia: pieDelJugador,
+      diff: { dibujar: () => {} },
+      dibujarSuperposicion: () => {},
+      anunciar: (t) => anuncios.push(t),
+      ...(verEnParalelo ? { verEnParalelo } : {}),
+    });
+    return { comp, pieDelJugador, anuncios };
+  }
+
+  function mostrarConDivergencia(comp: Comparacion, v: Veredicto = veredictoNegado()) {
+    const divergencia = ejecutarEnParalelo('AV 100', 'AV 40');
+    comp.mostrar({ segmentosReferencia: SEG, segmentosJugador: SEG, veredicto: v, divergencia });
+    return mensajeDeDivergencia(divergencia)!.mensaje;
+  }
+
+  it('dice quién habla: título «Kiro señala:», el texto del mensaje y el botón, en ese orden', () => {
+    const { comp, pieDelJugador } = montarTarjeta(() => {});
+    const mensaje = mostrarConDivergencia(comp);
+
+    const tarjeta = pieDelJugador.querySelector<HTMLElement>('.kl-comparacion-divergencia');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta!.hidden).toBe(false);
+    const [titulo, texto, boton] = [...tarjeta!.children] as HTMLElement[];
+
+    expect(titulo?.textContent).toBe('Kiro señala:');
+    expect(titulo?.classList.contains('kl-globo-emisor')).toBe(true);
+    expect(texto?.classList.contains('kl-comparacion-divergencia-texto')).toBe(true);
+    expect(texto?.textContent).toBe(mensaje);
+    expect(boton?.tagName).toBe('BUTTON');
+    expect(boton?.classList.contains('kl-comparacion-paralelo')).toBe(true);
+    expect(boton?.textContent).toBe('Ver en paralelo');
+    expect(boton?.getAttribute('aria-label')).toBe('Ver en paralelo mi recorrido y el de Kiro');
+  });
+
+  it('el botón llama una sola vez a la acción de ver en paralelo que recibe', () => {
+    let llamadas = 0;
+    const { comp, pieDelJugador } = montarTarjeta(() => (llamadas += 1));
+    mostrarConDivergencia(comp);
+
+    const boton = pieDelJugador.querySelector<HTMLButtonElement>('.kl-comparacion-paralelo');
+    expect(boton).not.toBeNull();
+    boton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(llamadas).toBe(1);
+  });
+
+  it('sin la acción de ver en paralelo se monta sin lanzar y la tarjeta no tiene botón', () => {
+    let montaje: ReturnType<typeof montarTarjeta> | undefined;
+    expect(() => (montaje = montarTarjeta())).not.toThrow();
+    const { comp, pieDelJugador } = montaje!;
+    const mensaje = mostrarConDivergencia(comp);
+
+    const tarjeta = pieDelJugador.querySelector<HTMLElement>('.kl-comparacion-divergencia')!;
+    expect(tarjeta.querySelector('.kl-comparacion-paralelo')).toBeNull();
+    expect(tarjeta.querySelector('.kl-comparacion-divergencia-texto')?.textContent).toBe(mensaje);
+  });
+
+  it('el anuncio de la precisión negada termina con «Kiro señala:» y dónde se separaron', () => {
+    const { comp, anuncios } = montarTarjeta(() => {});
+    const v = veredictoNegado();
+    const mensaje = mostrarConDivergencia(comp, v);
+    expect(anuncios.at(-1)).toBe(`${textoAnuncio(v)} Kiro señala: ${mensaje}`);
+  });
+
+  it('sin divergencia el anuncio es el de siempre', () => {
+    const { comp, anuncios } = montarTarjeta(() => {});
+    const v = veredictoNegado();
+    comp.mostrar({ segmentosReferencia: SEG, segmentosJugador: SEG, veredicto: v, divergencia: null });
+    expect(anuncios.at(-1)).toBe(textoAnuncio(v));
+  });
+
+  it('con la tarjeta oculta el botón queda dentro de un elemento hidden y no se alcanza con Tab', () => {
+    const { comp, pieDelJugador } = montarTarjeta(() => {});
+    const antes = pieDelJugador.querySelector<HTMLButtonElement>('.kl-comparacion-paralelo');
+    expect(antes).not.toBeNull();
+    expect(antes!.closest('[hidden]')).not.toBeNull();
+
+    mostrarConDivergencia(comp);
+    comp.restablecer();
+
+    const despues = pieDelJugador.querySelector<HTMLButtonElement>('.kl-comparacion-paralelo');
+    expect(despues).not.toBeNull();
+    expect(despues!.closest('[hidden]')).not.toBeNull();
   });
 });
 describe('comparacion · el mensaje de divergencia sin contenedor propio', () => {

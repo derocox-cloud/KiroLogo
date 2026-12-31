@@ -1043,6 +1043,45 @@ describe('main · con el juego.html real', () => {
       expect(dentroDelHueco).toEqual([conmutador()]);
     });
 
+    it('la tarjeta «Kiro señala» dice quién habla, se anuncia y su botón arranca la reproducción en paralelo', () => {
+      const { app, avanzar } = arrancar0_1();
+      escribir(app, FALLA);
+      app.ejecutar();
+      avanzar(5000);
+      expect(estrellas()[0]).toBe('negada');
+
+      // La tarjeta lleva el título de Kiro, con el mismo estilo que «Kiro dice:», y el botón.
+      const tarjeta = document.querySelector<HTMLElement>('#ranura-divergencia .kl-comparacion-divergencia');
+      expect(tarjeta).not.toBeNull();
+      expect(tarjeta!.hidden).toBe(false);
+      const titulo = tarjeta!.querySelector<HTMLElement>('.kl-globo-emisor');
+      expect(titulo, 'la tarjeta no tiene un título .kl-globo-emisor').not.toBeNull();
+      expect(titulo!.textContent!.trim()).toBe('Kiro señala:');
+      const boton = tarjeta!.querySelector<HTMLButtonElement>('button.kl-comparacion-paralelo');
+      expect(boton, 'la tarjeta no tiene el botón .kl-comparacion-paralelo').not.toBeNull();
+      expect(boton!.textContent!.trim()).toBe('Ver en paralelo');
+
+      // El lector de pantalla oye dónde se separaron, en el mismo anuncio del fin del intento.
+      const texto = tarjeta!.querySelector<HTMLElement>('.kl-comparacion-divergencia-texto');
+      expect(texto).not.toBeNull();
+      const mensaje = texto!.textContent!.trim();
+      expect(mensaje).not.toBe('');
+      const anuncios = document.getElementById('anuncios')!;
+      expect(anuncios.textContent).toContain(`Kiro señala: ${mensaje}`);
+
+      // El botón hace lo mismo que el control «Ver en paralelo»: anuncia el inicio de la reproducción.
+      const INICIO_PARALELO = /^Reproducción en paralelo: la tortuga de Kiro y tu tortuga avanzan a la vez/;
+      anuncios.textContent = '';
+      document.querySelector<HTMLButtonElement>('.kl-control-paralelo')!.click();
+      const desdeElControl = anuncios.textContent;
+      expect(desdeElControl).toMatch(INICIO_PARALELO);
+
+      anuncios.textContent = '';
+      boton!.click();
+      expect(anuncios.textContent).toMatch(INICIO_PARALELO);
+      expect(anuncios.textContent).toBe(desdeElControl);
+    });
+
     it('un intento que acierta se queda en la vista normal y no anuncia comparación', () => {
       const { app, avanzar } = arrancar0_1();
       escribir(app, 'AVANZA 100');
@@ -4087,5 +4126,79 @@ describe('pantalla.css · estilo del mensaje de divergencia', () => {
       expect(d.valor, `${d.propiedad} debe usar var(--…)`).toMatch(/var\(\s*--/);
       expect(d.valor, `${d.propiedad} no debe fijar colores literales`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     }
+
+    // Es una pista de Kiro, no un error: el borde lleva el acento y ninguna regla usa colores de error.
+    const bordes = declaraciones.filter((d) => /^border(-(top|right|bottom|left))?(-color)?$/.test(d.propiedad));
+    expect(
+      bordes.some((d) => /var\(\s*--acento\s*[,)]/.test(d.valor)),
+      'el borde de la tarjeta debe usar var(--acento)',
+    ).toBe(true);
+
+    const texto = /(?:^|[}\s,])\.kl-comparacion-divergencia-texto\s*\{([^}]*)\}/.exec(sinComentarios);
+    expect(texto, 'no hay una regla .kl-comparacion-divergencia-texto en la sección «COMPARAR CON KIRO»').not.toBeNull();
+    const propiedadesTexto = texto![1]!
+      .split(';')
+      .map((d) => d.trim())
+      .filter((d) => d !== '')
+      .map((d) => d.slice(0, d.indexOf(':')).trim().toLowerCase());
+
+    for (const [nombre, cuerpo] of [
+      ['.kl-comparacion-divergencia', coincidencia![1]!],
+      ['.kl-comparacion-divergencia-texto', texto![1]!],
+    ] as const) {
+      expect(cuerpo, `${nombre} no debe usar colores de error`).not.toMatch(
+        /--color-diff-exceso|--peligro|--color-texto-error/,
+      );
+    }
+    // Sin `display` (respeta `hidden`) y sin `animation` (nada se mueve con movimiento reducido).
+    for (const p of propiedadesTexto) {
+      expect(p, '.kl-comparacion-divergencia-texto no debe declarar display').not.toBe('display');
+      expect(p, '.kl-comparacion-divergencia-texto no debe declarar animation').not.toMatch(/^animation/);
+    }
+    for (const p of declaraciones.map((d) => d.propiedad)) {
+      expect(p, '.kl-comparacion-divergencia no debe declarar animation').not.toMatch(/^animation/);
+    }
+  });
+
+  it('el título, el texto y el botón de la tarjeta «Kiro señala» tienen contraste AA (≥ 4,5:1)', () => {
+    const TEMA = readFileSync(join(RAIZ_SRC, 'estilos', 'tema.css'), 'utf8');
+    const sinComentarios = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+
+    /** Cuerpo de la primera regla cuya lista de selectores incluye exactamente `selector`. */
+    function cuerpoDeRegla(selector: string): string | null {
+      const re = /([^{}]+)\{([^{}]*)\}/g;
+      for (let m = re.exec(sinComentarios); m !== null; m = re.exec(sinComentarios)) {
+        const selectores = m[1]!.split(',').map((s) => s.trim());
+        if (selectores.includes(selector)) return m[2]!;
+      }
+      return null;
+    }
+    /** Color de una propiedad de la regla, resuelto en tema.css si es `var(--…)`. */
+    function colorDe(cuerpo: string, propiedad: 'color' | 'background' | 'background-color'): string | null {
+      const m = new RegExp(`(?:^|;)\\s*${propiedad}\\s*:\\s*([^;]+)`).exec(cuerpo);
+      if (m === null) return null;
+      const valor = m[1]!.trim();
+      const ref = /^var\(\s*(--[a-z0-9-]+)/.exec(valor);
+      return ref ? leerVariableTema(TEMA, ref[1]!) : valor;
+    }
+
+    const tarjeta = cuerpoDeRegla('.kl-comparacion-divergencia');
+    const emisor = cuerpoDeRegla('.kl-globo-emisor');
+    // El botón de la tarjeta se ve igual que el conmutador «Comparar con Kiro»: comparte su regla.
+    const boton = cuerpoDeRegla('.kl-comparacion-paralelo') ?? cuerpoDeRegla('.kl-comparacion-conmutador');
+    expect(tarjeta).not.toBeNull();
+    expect(emisor).not.toBeNull();
+    expect(boton).not.toBeNull();
+
+    const fondoTarjeta = leerVariableTema(TEMA, '--color-fondo-panel')!;
+    const titulo = colorDe(emisor!, 'color')!;
+    const textoTarjeta = leerVariableTema(TEMA, '--color-texto-primario')!;
+    const textoBoton = colorDe(boton!, 'color')!;
+    // Si el botón pinta su propio fondo, su texto se mide contra ese fondo.
+    const fondoBoton = colorDe(boton!, 'background') ?? colorDe(boton!, 'background-color') ?? fondoTarjeta;
+
+    expect(contraste(titulo, fondoTarjeta), `título ${titulo} sobre ${fondoTarjeta}`).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(textoTarjeta, fondoTarjeta), `texto ${textoTarjeta} sobre ${fondoTarjeta}`).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(textoBoton, fondoBoton), `botón ${textoBoton} sobre ${fondoBoton}`).toBeGreaterThanOrEqual(4.5);
   });
 });
