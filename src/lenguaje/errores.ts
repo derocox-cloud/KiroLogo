@@ -627,7 +627,7 @@ function construirMensaje<K extends IdError>(
       return 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5';
     case 'comillaSinPalabra': {
       const p = parametros as ParametrosPorError['comillaSinPalabra'];
-      return `Hay una comilla sola en la línea ${p.linea}. Después de la comilla va una palabra, así: "naranja"`;
+      return `Hay una comilla sola en la línea ${p.linea}. Después de la comilla va una palabra, así: "naranja`;
     }
     case 'parametroSinNombre': {
       const p = parametros as ParametrosPorError['parametroSinNombre'];

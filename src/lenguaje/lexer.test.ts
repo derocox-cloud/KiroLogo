@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { analizarLexico, type Token } from './lexer.js';
+import { crearError } from './errores.js';
 import { crearPrng } from '../azar/prng.js';
 import { normalizarPalabra } from './vocabulario.js';
 
@@ -269,6 +270,17 @@ describe('lexer', () => {
       expect(errores[0]!.id).toBe('comillaSinPalabra');
       expect(errores[0]!.linea).toBe(1);
       expect(errores[0]!.columna).toBe(1);
+    });
+
+    it('el ejemplo que sugiere comillaSinPalabra se analiza sin errores', () => {
+      // Si el ejemplo del mensaje no pasa por el lexer, el jugador que lo copia
+      // recibe el mismo error que intentaba corregir.
+      const { mensaje } = crearError('comillaSinPalabra', { linea: 1 });
+      const ejemplo = mensaje.slice(mensaje.lastIndexOf('así: ') + 'así: '.length);
+      const { tokens, errores } = analizarLexico(`PONCOLOR ${ejemplo}`);
+      expect(errores).toEqual([]);
+      expect(tokens.map((t) => t.tipo)).toEqual(['comando', 'palabra']);
+      expect(tokens[1]!.textoOriginal).toBe('"naranja');
     });
 
     it('parametroSinNombre indica posición', () => {

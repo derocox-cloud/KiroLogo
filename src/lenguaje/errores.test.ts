@@ -148,7 +148,7 @@ describe('errores.ts', () => {
         const error = crearError('comillaSinPalabra', { linea: 4 });
         expect(error.id).toBe('comillaSinPalabra');
         expect(error.severidad).toBe('jugador');
-        expect(error.mensaje).toBe('Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja"');
+        expect(error.mensaje).toBe('Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja');
       });
       
       it('parametroSinNombre', () => {
@@ -809,7 +809,7 @@ describe('errores.ts', () => {
       const errores: Array<{ id: IdError; mensaje: string }> = [
         { id: 'caracterNoValido', mensaje: 'No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.' },
         { id: 'numeroMalFormado', mensaje: 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5' },
-        { id: 'comillaSinPalabra', mensaje: 'Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja"' },
+        { id: 'comillaSinPalabra', mensaje: 'Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja' },
       ];
       
       // Verificar que contienen texto en español
