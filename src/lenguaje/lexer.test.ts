@@ -369,6 +369,20 @@ describe('lexer', () => {
       expect(errores[0]!.columna).toBe(4);
     });
 
+    it.each([
+      ['AV @ 100', '@', 1],
+      ['AV 10\nGD 90 %', '%', 2],
+      // Un emoji ocupa dos unidades UTF-16: es un solo carácter y un solo error.
+      ['AV 10\n\n🐢', '🐢', 3],
+      // Espacio de no separación, habitual al pegar texto.
+      ['AV\n\u00a0100', '\u00a0', 2],
+    ])('caracterNoValido nombra el carácter y la línea reales: %j', (programa, caracter, linea) => {
+      const { errores } = analizarLexico(programa);
+      expect(errores.map((e) => e.mensaje)).toEqual([
+        `No entiendo el carácter «${caracter}» de la línea ${linea}. En KiroLogo no se usa.`,
+      ]);
+    });
+
     it('comillaSinPalabra indica posición', () => {
       const { errores } = analizarLexico('" 100');
       expect(errores).toHaveLength(1);

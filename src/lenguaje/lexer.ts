@@ -179,10 +179,11 @@ export function analizarLexico(texto: string): ResultadoLexico {
     }
 
     // Cualquier otro carácter: error, se descarta y se continúa.
-    errores.push(
-      crearError('caracterNoValido', {}, { linea: cursor.linea, columna: cursor.columna }),
-    );
-    avanzar(cursor);
+    // Por punto de código: un emoji ocupa dos unidades UTF-16 y se nombra entero en un solo error.
+    const caracter = String.fromCodePoint(texto.codePointAt(cursor.indice)!);
+    const { linea, columna } = cursor;
+    errores.push(crearError('caracterNoValido', { caracter, linea }, { linea, columna }));
+    for (let unidad = 0; unidad < caracter.length; unidad++) avanzar(cursor);
   }
 
   // Los tokens ya salen en orden de lectura; los errores también, porque el

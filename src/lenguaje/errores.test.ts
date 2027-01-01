@@ -130,7 +130,7 @@ describe('errores.ts', () => {
   describe('crearError', () => {
     describe('Errores léxicos', () => {
       it('caracterNoValido', () => {
-        const error = crearError('caracterNoValido', {});
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 });
         expect(error.id).toBe('caracterNoValido');
         expect(error.severidad).toBe('jugador');
         expect(error.mensaje).toBe('No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.');
@@ -625,20 +625,20 @@ describe('errores.ts', () => {
     
     describe('Posición del error', () => {
       it('incluye línea y columna cuando se proporcionan', () => {
-        const error = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
         expect(error.id).toBe('caracterNoValido');
         expect(error.linea).toBe(3);
         expect(error.columna).toBe(5);
       });
       
       it('usa null para línea y columna cuando no se proporcionan', () => {
-        const error = crearError('caracterNoValido', {});
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 });
         expect(error.linea).toBeNull();
         expect(error.columna).toBeNull();
       });
       
       it('permite solo línea sin columna', () => {
-        const error = crearError('caracterNoValido', {}, { linea: 10 });
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 10 });
         expect(error.linea).toBe(10);
         expect(error.columna).toBeNull();
       });
@@ -716,8 +716,8 @@ describe('errores.ts', () => {
       });
       
       it('dos invocaciones idénticas con posición producen el mismo texto', () => {
-        const error1 = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
-        const error2 = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
+        const error1 = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
+        const error2 = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
         
         expect(error1.mensaje).toBe(error2.mensaje);
         expect(error1.linea).toBe(error2.linea);
@@ -1108,7 +1108,7 @@ describe('Property 11: forma de los mensajes del catálogo', () => {
     const palabras = ['AVANSA', 'PINTA', 'REPIT', 'FD', 'RT', 'XY', 'GIRADRECHA'];
     const nombres = ['REPITE', 'AVANZA', 'GIRADERECHA', 'CENTRO', 'SUBELAPIZ'];
     const opciones: Array<() => ErrorKiroLogo> = [
-      () => crearError('caracterNoValido', {}),
+      () => crearError('caracterNoValido', { caracter: prng.elegir(['&', '@', '%', '¿', '🐢']), linea: prng.entero(1, 40) }),
       () => crearError('numeroMalFormado', {
         escrito: prng.elegir(['10.5.3', '10,', '0.00001', '1,23456', '100000000', '1'.repeat(60) + ',5']),
         linea: prng.entero(1, 200),

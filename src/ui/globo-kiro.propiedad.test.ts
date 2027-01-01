@@ -16,7 +16,6 @@ import {
 
 /** Un puñado de errores sin parámetros de texto, para generar mensajes al azar. */
 const IDS_SIMPLES: readonly IdError[] = [
-  'caracterNoValido',
   'corcheteSinCerrar',
   'corcheteDeMas',
   'guardaPasos',
@@ -26,7 +25,7 @@ const IDS_SIMPLES: readonly IdError[] = [
 ];
 
 /** Errores que necesitan la línea del programa para construir su texto. */
-const IDS_CON_LINEA: readonly IdError[] = ['comillaSinPalabra', 'numeroMalFormado'];
+const IDS_CON_LINEA: readonly IdError[] = ['caracterNoValido', 'comillaSinPalabra', 'numeroMalFormado'];
 
 /**
  * Números inválidos con el motivo que les corresponde. Cubre los cuatro motivos y uno de más de
@@ -41,6 +40,9 @@ const NUMEROS_INVALIDOS: readonly { readonly escrito: string; readonly motivo: M
 ];
 
 function errorAlAzar(id: IdError, prng: ReturnType<typeof crearPrng>): ErrorKiroLogo {
+  if (id === 'caracterNoValido') {
+    return crearError(id, { caracter: prng.elegir(['&', '@', '%', '🐢']), linea: prng.entero(1, 40) });
+  }
   if (id === 'comillaSinPalabra') return crearError(id, { linea: prng.entero(1, 40) });
   if (id === 'numeroMalFormado') {
     const { escrito, motivo } = NUMEROS_INVALIDOS[prng.entero(0, NUMEROS_INVALIDOS.length - 1)]!;

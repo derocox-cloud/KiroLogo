@@ -114,7 +114,7 @@ const MOTIVOS_NUMERO: ReadonlySet<string> = new Set<MotivoNumero>([
 
 export interface ParametrosPorError {
   // léxicos
-  readonly caracterNoValido: Record<string, never>;
+  readonly caracterNoValido: { readonly caracter: string; readonly linea: number };
   readonly numeroMalFormado: {
     readonly escrito: string;
     readonly linea: number;
@@ -286,6 +286,14 @@ export function crearError<K extends IdError>(
   
   // Validar parámetros de texto vacío para errores que los requieren
   switch (id) {
+    case 'caracterNoValido': {
+      const p = parametros as ParametrosPorError['caracterNoValido'];
+      // Sin `trim`: un espacio de no separación pegado desde otra parte también es un carácter no válido.
+      if (typeof p.caracter !== 'string' || p.caracter === '' || !enteroDesdeUno(p.linea)) {
+        return crearError('solicitudDeErrorInvalida', {}, posicion);
+      }
+      break;
+    }
     case 'numeroMalFormado': {
       const p = parametros as ParametrosPorError['numeroMalFormado'];
       if (!textoValido(p.escrito) || !enteroDesdeUno(p.linea) || !MOTIVOS_NUMERO.has(p.motivo)) {
@@ -689,8 +697,10 @@ function construirMensaje<K extends IdError>(
 ): string {
   switch (id) {
     // léxicos
-    case 'caracterNoValido':
-      return 'No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.';
+    case 'caracterNoValido': {
+      const p = parametros as ParametrosPorError['caracterNoValido'];
+      return `No entiendo el carácter «${p.caracter}» de la línea ${p.linea}. En KiroLogo no se usa.`;
+    }
     case 'numeroMalFormado': {
       const p = parametros as ParametrosPorError['numeroMalFormado'];
       return PLANTILLAS_NUMERO[p.motivo](numeroMostrado(p.escrito), p.linea, primerSeparador(p.escrito));
