@@ -96,7 +96,7 @@ verificación completa.
     comprobando el texto exacto en el globo
   - _Requirements: 3.5_
 
-- [-] 6. Checkpoint: verificación completa
+- [x] 6. Checkpoint: verificación completa
   - Ejecutar `npm run typecheck` y `npm run build`
   - Ejecutar `lexer.test.ts`, `lexer.numero.propiedad.test.ts`, `errores.test.ts` y
     `globo-kiro.propiedad.test.ts`, y confirmar que la prueba de exploración de la tarea 1 ahora pasa
@@ -104,7 +104,7 @@ verificación completa.
   - Revisar que ningún texto visible al jugador quedó fuera de `errores.ts`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5_
 
-- [~] 7. Actualizar las reglas de números en el steering del lenguaje
+- [-] 7. Actualizar las reglas de números en el steering del lenguaje
   - En `.kiro/steering/lenguaje-kirologo.md`, sección «Normalización de la entrada», ampliar el punto de
     los números con las reglas de forma (sin signo, de 0 a 999 999, un solo separador decimal con al
     menos una cifra a cada lado, hasta 4 decimales) y los cuatro motivos de `numeroMalFormado` en

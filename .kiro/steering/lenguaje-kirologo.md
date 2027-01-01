@@ -195,7 +195,18 @@ El lexer normaliza antes de comparar contra el vocabulario:
 - Los acentos se eliminan para comparar: `GIRADERECHÁ` y `RELLENÁ` funcionan. Nadie pierde un nivel
   por un acento.
 - Se acepta `ñ` como parte de identificadores.
-- Números: se acepta punto o coma decimal. `AV 10,5` y `AV 10.5` son lo mismo.
+- Números: se acepta punto o coma decimal. `AV 10,5` y `AV 10.5` son lo mismo. Un número se escribe
+  sin signo, vale de 0 a 999 999, lleva como mucho un separador decimal (coma o punto) con al menos
+  una cifra a cada lado, y tiene hasta 4 decimales. Un número fuera de estas reglas es
+  `numeroMalFormado`: el mensaje nombra el número tal como se escribió (recortado a 20 caracteres con
+  `…`) y su línea, y da el primer motivo que aplica, en este orden:
+  1. más de un separador;
+  2. un separador sin cifra a la derecha;
+  3. más de 4 decimales;
+  4. mayor que 999 999.
+
+  La forma se corrige antes que el tamaño. El ejemplo del mensaje usa el mismo separador que escribió
+  el jugador. Los textos exactos viven solo en `errores.ts`.
 - Ángulos siempre en grados.
 
 ## Colores
