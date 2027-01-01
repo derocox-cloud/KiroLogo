@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { analizarLexico, type Token } from './lexer.js';
+import { crearError } from './errores.js';
 import { crearPrng } from '../azar/prng.js';
 import { normalizarPalabra } from './vocabulario.js';
 
@@ -169,25 +170,130 @@ describe('lexer', () => {
       expect(errores[0]!.id).toBe('numeroMalFormado');
       expect(errores[0]!.linea).toBe(1);
       expect(errores[0]!.columna).toBe(1);
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 10.5.3 de la línea 1. Lleva un solo separador decimal, así: 10.5',
+      );
     });
 
     it('reporta numeroMalFormado con separador sin dígito a la derecha', () => {
       const { errores } = analizarLexico('10,');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 10, de la línea 1. Después del separador va al menos una cifra, así: 10,5',
+      );
     });
 
     it('reporta numeroMalFormado con más de 4 decimales', () => {
       const { errores } = analizarLexico('1,23456');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 1,23456 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      );
     });
 
     it('reporta numeroMalFormado con valor mayor que 999999', () => {
       const { errores } = analizarLexico('1000000');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 1000000 de la línea 1. El más grande que puedo usar es 999999.',
+      );
     });
+  });
+
+  // ==========================================================================
+  // Casos límite de la forma de los números
+  // ==========================================================================
+
+  describe('casos límite de numeroMalFormado', () => {
+    it.each(['999999', '1,2345'])('acepta %s como número válido', (entrada) => {
+      const { tokens, errores } = analizarLexico(entrada);
+      expect(errores).toHaveLength(0);
+      expect(tokens).toHaveLength(1);
+      expect(tokens[0]!.tipo).toBe('numero');
+      expect(tokens[0]!.textoOriginal).toBe(entrada);
+    });
+
+    const invalidos: ReadonlyArray<{ entrada: string; mensaje: string }> = [
+      {
+        entrada: '999999,5',
+        mensaje: 'No entiendo el número 999999,5 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        entrada: '1000000',
+        mensaje: 'No entiendo el número 1000000 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        entrada: '1,23456',
+        mensaje: 'No entiendo el número 1,23456 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      },
+      {
+        entrada: '10.,5',
+        mensaje: 'No entiendo el número 10.,5 de la línea 1. Lleva un solo separador decimal, así: 10.5',
+      },
+    ];
+
+    for (const { entrada, mensaje } of invalidos) {
+      it(`rechaza ${entrada} con su motivo`, () => {
+        const { tokens, errores } = analizarLexico(entrada);
+        expect(tokens).toHaveLength(0);
+        expect(errores).toHaveLength(1);
+        expect(errores[0]!.id).toBe('numeroMalFormado');
+        expect(errores[0]!.columna).toBe(1);
+        expect(errores[0]!.mensaje).toBe(mensaje);
+      });
+    }
+  });
+
+  // ==========================================================================
+  // Mensaje de numeroMalFormado: número escrito, línea real y motivo
+  // ==========================================================================
+
+  describe('mensaje de numeroMalFormado', () => {
+    // El jugador solo lee el texto del globo: tiene que nombrar su número, su línea y qué regla
+    // rompió, con el ejemplo escrito en el mismo separador que usó.
+    const casos: ReadonlyArray<{ programa: string; linea: number; mensaje: string }> = [
+      {
+        programa: 'AVANZA 100000000',
+        linea: 1,
+        mensaje: 'No entiendo el número 100000000 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        programa: 'ESCRIBE 0.00001',
+        linea: 1,
+        mensaje: 'No entiendo el número 0.00001 de la línea 1. Lleva como mucho 4 decimales, así: 3.1416',
+      },
+      {
+        programa: 'AV 10\nAV 1,2,3',
+        linea: 2,
+        mensaje: 'No entiendo el número 1,2,3 de la línea 2. Lleva un solo separador decimal, así: 10,5',
+      },
+      {
+        programa: 'AV 10,',
+        linea: 1,
+        mensaje:
+          'No entiendo el número 10, de la línea 1. Después del separador va al menos una cifra, así: 10,5',
+      },
+      {
+        // Rompe dos reglas; los decimales se corrigen antes que el tamaño.
+        programa: 'AV 1000000,12345',
+        linea: 1,
+        mensaje:
+          'No entiendo el número 1000000,12345 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      },
+    ];
+
+    for (const { programa, linea, mensaje } of casos) {
+      it(`explica el número de ${JSON.stringify(programa)} con su línea y su motivo`, () => {
+        const { errores } = analizarLexico(programa);
+        expect(errores).toHaveLength(1);
+        expect(errores[0]!.id).toBe('numeroMalFormado');
+        expect(errores[0]!.linea).toBe(linea);
+        expect(errores[0]!.mensaje).toBe(mensaje);
+      });
+    }
   });
 
   // ==========================================================================
@@ -263,12 +369,37 @@ describe('lexer', () => {
       expect(errores[0]!.columna).toBe(4);
     });
 
+    it.each([
+      ['AV @ 100', '@', 1],
+      ['AV 10\nGD 90 %', '%', 2],
+      // Un emoji ocupa dos unidades UTF-16: es un solo carácter y un solo error.
+      ['AV 10\n\n🐢', '🐢', 3],
+      // Espacio de no separación, habitual al pegar texto.
+      ['AV\n\u00a0100', '\u00a0', 2],
+    ])('caracterNoValido nombra el carácter y la línea reales: %j', (programa, caracter, linea) => {
+      const { errores } = analizarLexico(programa);
+      expect(errores.map((e) => e.mensaje)).toEqual([
+        `No entiendo el carácter «${caracter}» de la línea ${linea}. En KiroLogo no se usa.`,
+      ]);
+    });
+
     it('comillaSinPalabra indica posición', () => {
       const { errores } = analizarLexico('" 100');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('comillaSinPalabra');
       expect(errores[0]!.linea).toBe(1);
       expect(errores[0]!.columna).toBe(1);
+    });
+
+    it('el ejemplo que sugiere comillaSinPalabra se analiza sin errores', () => {
+      // Si el ejemplo del mensaje no pasa por el lexer, el jugador que lo copia
+      // recibe el mismo error que intentaba corregir.
+      const { mensaje } = crearError('comillaSinPalabra', { linea: 1 });
+      const ejemplo = mensaje.slice(mensaje.lastIndexOf('así: ') + 'así: '.length);
+      const { tokens, errores } = analizarLexico(`PONCOLOR ${ejemplo}`);
+      expect(errores).toEqual([]);
+      expect(tokens.map((t) => t.tipo)).toEqual(['comando', 'palabra']);
+      expect(tokens[1]!.textoOriginal).toBe('"naranja');
     });
 
     it('parametroSinNombre indica posición', () => {

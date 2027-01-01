@@ -100,10 +100,26 @@ const MUNDO_DE_SUGERENCIA_POR_OMISION = 3;
 export type MotivoCondicion =
   | 'sinComparador' | 'encadenada' | 'fueraDeCondicion' | 'comparacionEntreParentesis' | 'operadorNoExiste';
 
+/**
+ * Por qué un número escrito no es válido: tiene más de un separador decimal, un separador sin cifra
+ * a su derecha, más de 4 decimales o un valor mayor que 999 999. Si aplica más de uno, el lexer
+ * elige el primero en ese orden.
+ */
+export type MotivoNumero =
+  | 'variosSeparadores' | 'separadorSinCifra' | 'demasiadosDecimales' | 'fueraDeRango';
+
+const MOTIVOS_NUMERO: ReadonlySet<string> = new Set<MotivoNumero>([
+  'variosSeparadores', 'separadorSinCifra', 'demasiadosDecimales', 'fueraDeRango',
+]);
+
 export interface ParametrosPorError {
-  // léxicos (sin parámetros)
-  readonly caracterNoValido: Record<string, never>;
-  readonly numeroMalFormado: Record<string, never>;
+  // léxicos
+  readonly caracterNoValido: { readonly caracter: string; readonly linea: number };
+  readonly numeroMalFormado: {
+    readonly escrito: string;
+    readonly linea: number;
+    readonly motivo: MotivoNumero;
+  };
   readonly comillaSinPalabra: { readonly linea: number };
   readonly parametroSinNombre: { readonly linea: number };
   
@@ -270,6 +286,21 @@ export function crearError<K extends IdError>(
   
   // Validar parámetros de texto vacío para errores que los requieren
   switch (id) {
+    case 'caracterNoValido': {
+      const p = parametros as ParametrosPorError['caracterNoValido'];
+      // Sin `trim`: un espacio de no separación pegado desde otra parte también es un carácter no válido.
+      if (typeof p.caracter !== 'string' || p.caracter === '' || !enteroDesdeUno(p.linea)) {
+        return crearError('solicitudDeErrorInvalida', {}, posicion);
+      }
+      break;
+    }
+    case 'numeroMalFormado': {
+      const p = parametros as ParametrosPorError['numeroMalFormado'];
+      if (!textoValido(p.escrito) || !enteroDesdeUno(p.linea) || !MOTIVOS_NUMERO.has(p.motivo)) {
+        return crearError('solicitudDeErrorInvalida', {}, posicion);
+      }
+      break;
+    }
     case 'palabraDesconocidaConSugerencia':
       const params1 = parametros as ParametrosPorError['palabraDesconocidaConSugerencia'];
       if (!params1.escrita?.trim() || !params1.sugerencia?.trim()) {
@@ -608,6 +639,51 @@ function mensajeArgumentoEquivocado(comando: string, recibido: string, parte: Pa
     `pero le diste ${clasificarRecibido(recibido)}: ${recibido}. Por ejemplo: ${ejemplo}`
   );
 }
+
+// ============================================================================
+// Mensajes de numeroMalFormado
+// ============================================================================
+
+/**
+ * Largo máximo del número citado en el mensaje. Con 20 caracteres, la plantilla
+ * más larga y una línea de tres cifras el mensaje queda por debajo de 200
+ * caracteres: un fragmento de cientos de cifras no desborda el globo de Kiro.
+ */
+const LARGO_MAXIMO_NUMERO_MOSTRADO = 20;
+
+/** El número tal como se escribió, recortado con «…» si pasa del largo máximo. */
+function numeroMostrado(escrito: string): string {
+  if (escrito.length <= LARGO_MAXIMO_NUMERO_MOSTRADO) return escrito;
+  return `${escrito.slice(0, LARGO_MAXIMO_NUMERO_MOSTRADO)}…`;
+}
+
+/**
+ * Separador decimal del ejemplo: el primero que usó el jugador en el número
+ * completo (no en el recortado), o el punto si no usó ninguno. Así el ejemplo
+ * se escribe igual que lo que el jugador ya tecleó y no le sugiere cambiar de
+ * separador, cosa que el lenguaje no exige.
+ */
+function primerSeparador(escrito: string): string {
+  const encontrado = /[.,]/.exec(escrito);
+  return encontrado === null ? '.' : encontrado[0];
+}
+
+/**
+ * Plantilla de cada motivo, con el número mostrado, la línea y el separador.
+ * Ser un `Record` completo hace que un motivo nuevo sin texto no compile. El
+ * máximo se escribe `999999`, sin espacio, porque es lo que el jugador teclea.
+ */
+const PLANTILLAS_NUMERO: Readonly<Record<MotivoNumero, (numero: string, linea: number, separador: string) => string>> = {
+  variosSeparadores: (numero, linea, separador) =>
+    `No entiendo el número ${numero} de la línea ${linea}. Lleva un solo separador decimal, así: 10${separador}5`,
+  separadorSinCifra: (numero, linea, separador) =>
+    `No entiendo el número ${numero} de la línea ${linea}. Después del separador va al menos una cifra, así: 10${separador}5`,
+  demasiadosDecimales: (numero, linea, separador) =>
+    `No entiendo el número ${numero} de la línea ${linea}. Lleva como mucho 4 decimales, así: 3${separador}1416`,
+  fueraDeRango: (numero, linea) =>
+    `No entiendo el número ${numero} de la línea ${linea}. El más grande que puedo usar es 999999.`,
+};
+
 // ============================================================================
 // Construcción de mensajes
 // ============================================================================
@@ -621,13 +697,17 @@ function construirMensaje<K extends IdError>(
 ): string {
   switch (id) {
     // léxicos
-    case 'caracterNoValido':
-      return 'No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.';
-    case 'numeroMalFormado':
-      return 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5';
+    case 'caracterNoValido': {
+      const p = parametros as ParametrosPorError['caracterNoValido'];
+      return `No entiendo el carácter «${p.caracter}» de la línea ${p.linea}. En KiroLogo no se usa.`;
+    }
+    case 'numeroMalFormado': {
+      const p = parametros as ParametrosPorError['numeroMalFormado'];
+      return PLANTILLAS_NUMERO[p.motivo](numeroMostrado(p.escrito), p.linea, primerSeparador(p.escrito));
+    }
     case 'comillaSinPalabra': {
       const p = parametros as ParametrosPorError['comillaSinPalabra'];
-      return `Hay una comilla sola en la línea ${p.linea}. Después de la comilla va una palabra, así: "naranja"`;
+      return `Hay una comilla sola en la línea ${p.linea}. Después de la comilla va una palabra, así: "naranja`;
     }
     case 'parametroSinNombre': {
       const p = parametros as ParametrosPorError['parametroSinNombre'];

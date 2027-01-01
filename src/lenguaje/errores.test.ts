@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   IdError,
+  MotivoNumero,
   SeveridadError,
   ErrorKiroLogo,
   crearError,
@@ -21,88 +22,97 @@ describe('errores.ts', () => {
   // ==========================================================================
   
   describe('Tipos y constantes básicas', () => {
-    it('IdError contiene los 75 identificadores', () => {
-      // Enumeración completa de la unión IdError (la del mundo 4 incluye los 17 ids nuevos)
-      const todosIds: IdError[] = [
-        'caracterNoValido',
-        'numeroMalFormado',
-        'comillaSinPalabra',
-        'parametroSinNombre',
-        'palabraDesconocidaConSugerencia',
-        'palabraDesconocidaSinSugerencia',
-        'comandoEnIngles',
-        'comandoBloqueado',
-        'comandoBloqueadoCercano',
-        'argumentoFaltante',
-        'argumentoDeTipoEquivocado',
-        'corcheteSinCerrar',
-        'corcheteSinCerrarEnLinea',
-        'corcheteDeMas',
-        'corcheteDeMasEnLinea',
-        'corcheteInesperado',
-        'parametroInesperado',
-        'palabraInesperada',
-        'numeroInesperado',
-        'finSinPara',
-        'paraSinFin',
-        'procedimientoRedefinido',
-        'paraNombreQueEsLenguaje',
-        'paraSinNombre',
-        'paraAnidado',
-        'paraConParametros',
-        'comandoNoPermitido',
-        'nodoNoImplementado',
-        'nodoNoImprimible',
-        'guardaPasos',
-        'guardaRecursion',
-        'guardaTiempo',
-        'guardaRellenos',
-        'colorInvalido',
-        'grosorInvalido',
-        'limiteLineasEditor',
-        'limiteCaracteresEditor',
-        'progresoNoSeGuarda',
-        'limiteDuroExcedido',
-        'codigoSemillaLongitud',
-        'codigoSemillaSimbolo',
-        'codigoSemillaFueraDeDominio',
-        'semillaFueraDeDominio',
-        'rangoInvalido',
-        'listaVacia',
-        'pasoInvalido',
-        'rangoSinMultiplo',
-        'nodoDesconocidoEnConteo',
-        'nivelDesconocido',
-        'referenciaNoEjecutable',
-        'generadorSinCandidato',
-        'generadorDesconocido',
-        'solicitudDeErrorInvalida',
-        'invitacionAbstraccionRepite',
-        'invitacionAbstraccionParametros',
-        'invitacionAbstraccionProcedimientos',
-        'variableNoDefinida',
-        'parametroDuplicado',
-        'procedimientoArgumentosFaltantes',
-        'procedimientoArgumentosDeMas',
-        'operadorSinUso',
-        'aritmeticaBloqueada',
-        'parentesisSinCerrar',
-        'parentesisDeMas',
-        'expresionIncompleta',
-        'expresionDemasiadoProfunda',
-        'divisionPorCero',
-        'numeroFueraDeRango',
-        'vecesInvalidas',
-        'azarRangoInvalido',
-        'guardaEscrituras',
-        'divergenciaGiro',
-        'divergenciaAvance',
-        'divergenciaJugadorCorto',
-        'divergenciaExcesoFinal',
-      ];
-      
-      expect(todosIds).toHaveLength(75);
-      expect(new Set(todosIds).size).toBe(75);
+    it('el registro de ids cubre toda la unión IdError', () => {
+      // La comprobación la hace `npm run typecheck`: si a IdError se le agrega un id y no se
+      // registra aquí, o si aquí sobra uno, el archivo no compila.
+      const registro: Record<IdError, true> = {
+        caracterNoValido: true,
+        numeroMalFormado: true,
+        comillaSinPalabra: true,
+        parametroSinNombre: true,
+        palabraDesconocidaConSugerencia: true,
+        palabraDesconocidaSinSugerencia: true,
+        comandoEnIngles: true,
+        comandoBloqueado: true,
+        comandoBloqueadoCercano: true,
+        argumentoFaltante: true,
+        argumentoDeTipoEquivocado: true,
+        corcheteSinCerrar: true,
+        corcheteSinCerrarEnLinea: true,
+        corcheteDeMas: true,
+        corcheteDeMasEnLinea: true,
+        corcheteInesperado: true,
+        parametroInesperado: true,
+        palabraInesperada: true,
+        numeroInesperado: true,
+        finSinPara: true,
+        paraSinFin: true,
+        procedimientoRedefinido: true,
+        paraNombreQueEsLenguaje: true,
+        paraSinNombre: true,
+        paraAnidado: true,
+        paraConParametros: true,
+        comandoNoPermitido: true,
+        nodoNoImplementado: true,
+        nodoNoImprimible: true,
+        guardaPasos: true,
+        guardaRecursion: true,
+        guardaTiempo: true,
+        guardaRellenos: true,
+        colorInvalido: true,
+        grosorInvalido: true,
+        limiteLineasEditor: true,
+        limiteCaracteresEditor: true,
+        progresoNoSeGuarda: true,
+        limiteDuroExcedido: true,
+        codigoSemillaLongitud: true,
+        codigoSemillaSimbolo: true,
+        codigoSemillaFueraDeDominio: true,
+        semillaFueraDeDominio: true,
+        rangoInvalido: true,
+        listaVacia: true,
+        pasoInvalido: true,
+        rangoSinMultiplo: true,
+        nodoDesconocidoEnConteo: true,
+        nivelDesconocido: true,
+        referenciaNoEjecutable: true,
+        generadorSinCandidato: true,
+        generadorDesconocido: true,
+        solicitudDeErrorInvalida: true,
+        invitacionAbstraccionRepite: true,
+        invitacionAbstraccionParametros: true,
+        invitacionAbstraccionProcedimientos: true,
+        variableNoDefinida: true,
+        parametroDuplicado: true,
+        procedimientoArgumentosFaltantes: true,
+        procedimientoArgumentosDeMas: true,
+        operadorSinUso: true,
+        aritmeticaBloqueada: true,
+        parentesisSinCerrar: true,
+        parentesisDeMas: true,
+        expresionIncompleta: true,
+        expresionDemasiadoProfunda: true,
+        divisionPorCero: true,
+        numeroFueraDeRango: true,
+        vecesInvalidas: true,
+        azarRangoInvalido: true,
+        guardaEscrituras: true,
+        comparadorBloqueado: true,
+        condicionMalFormada: true,
+        anidamientoDemasiadoProfundo: true,
+        altoFueraDeProcedimiento: true,
+        devuelveFueraDeProcedimiento: true,
+        devuelveSinUso: true,
+        procedimientoSinValor: true,
+        procedimientoSinResultado: true,
+        operadorConEfectos: true,
+        invitacionAbstraccionRecursion: true,
+        divergenciaGiro: true,
+        divergenciaAvance: true,
+        divergenciaJugadorCorto: true,
+        divergenciaExcesoFinal: true,
+      };
+      expect(Object.keys(registro)).not.toHaveLength(0);
     });
     
     it('SeveridadError es "jugador" o "programacion"', () => {
@@ -127,9 +137,9 @@ describe('errores.ts', () => {
   // ==========================================================================
   
   describe('crearError', () => {
-    describe('Errores léxicos (sin parámetros)', () => {
+    describe('Errores léxicos', () => {
       it('caracterNoValido', () => {
-        const error = crearError('caracterNoValido', {});
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 });
         expect(error.id).toBe('caracterNoValido');
         expect(error.severidad).toBe('jugador');
         expect(error.mensaje).toBe('No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.');
@@ -137,18 +147,61 @@ describe('errores.ts', () => {
         expect(error.columna).toBeNull();
       });
       
-      it('numeroMalFormado', () => {
-        const error = crearError('numeroMalFormado', {});
-        expect(error.id).toBe('numeroMalFormado');
-        expect(error.severidad).toBe('jugador');
-        expect(error.mensaje).toBe('No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5');
+      describe('numeroMalFormado', () => {
+        // El ejemplo del mensaje usa el separador que escribió el jugador; fueraDeRango
+        // no lleva ejemplo con separador.
+        it.each([
+          ['variosSeparadores', '10.5.3', 2, 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5'],
+          ['variosSeparadores', '1,2,3', 7, 'No entiendo el número 1,2,3 de la línea 7. Lleva un solo separador decimal, así: 10,5'],
+          ['separadorSinCifra', '10.', 1, 'No entiendo el número 10. de la línea 1. Después del separador va al menos una cifra, así: 10.5'],
+          ['separadorSinCifra', '10,', 3, 'No entiendo el número 10, de la línea 3. Después del separador va al menos una cifra, así: 10,5'],
+          ['demasiadosDecimales', '0.00001', 1, 'No entiendo el número 0.00001 de la línea 1. Lleva como mucho 4 decimales, así: 3.1416'],
+          ['demasiadosDecimales', '1,23456', 12, 'No entiendo el número 1,23456 de la línea 12. Lleva como mucho 4 decimales, así: 3,1416'],
+          ['fueraDeRango', '1000000.5', 4, 'No entiendo el número 1000000.5 de la línea 4. El más grande que puedo usar es 999999.'],
+          ['fueraDeRango', '1000000,5', 5, 'No entiendo el número 1000000,5 de la línea 5. El más grande que puedo usar es 999999.'],
+          ['fueraDeRango', '100000000', 1, 'No entiendo el número 100000000 de la línea 1. El más grande que puedo usar es 999999.'],
+        ] as const)('%s con %s en la línea %i', (motivo, escrito, linea, esperado) => {
+          const error = crearError('numeroMalFormado', { escrito, linea, motivo });
+          expect(error.id).toBe('numeroMalFormado');
+          expect(error.severidad).toBe('jugador');
+          expect(error.mensaje).toBe(esperado);
+        });
+
+        it('muestra completo un número de 20 caracteres, sin «…»', () => {
+          const escrito = '1'.repeat(20);
+          const error = crearError('numeroMalFormado', { escrito, linea: 1, motivo: 'fueraDeRango' });
+          expect(error.mensaje).toBe(`No entiendo el número ${escrito} de la línea 1. El más grande que puedo usar es 999999.`);
+          expect(error.mensaje).not.toContain('…');
+        });
+
+        it('recorta a 20 caracteres y agrega «…» un número de 21', () => {
+          const escrito = '12345678901234567890' + '9';
+          const error = crearError('numeroMalFormado', { escrito, linea: 1, motivo: 'fueraDeRango' });
+          expect(error.mensaje).toBe('No entiendo el número 12345678901234567890… de la línea 1. El más grande que puedo usar es 999999.');
+        });
+
+        it('toma el primer separador del número completo aunque quede fuera del recorte', () => {
+          const escrito = '1'.repeat(25) + ',5,3';
+          const error = crearError('numeroMalFormado', { escrito, linea: 9, motivo: 'variosSeparadores' });
+          expect(error.mensaje).toBe(`No entiendo el número ${'1'.repeat(20)}… de la línea 9. Lleva un solo separador decimal, así: 10,5`);
+        });
+
+        it.each([
+          ['escrito vacío', { escrito: '', linea: 1, motivo: 'variosSeparadores' }],
+          ['línea 0', { escrito: '10.5.3', linea: 0, motivo: 'variosSeparadores' }],
+          ['línea no entera', { escrito: '10.5.3', linea: 1.5, motivo: 'variosSeparadores' }],
+          ['motivo desconocido', { escrito: '10.5.3', linea: 1, motivo: 'otroMotivo' as MotivoNumero }],
+        ] as const)('devuelve solicitudDeErrorInvalida con %s', (_nombre, parametros) => {
+          const error = crearError('numeroMalFormado', parametros);
+          expect(error.id).toBe('solicitudDeErrorInvalida');
+        });
       });
       
       it('comillaSinPalabra', () => {
         const error = crearError('comillaSinPalabra', { linea: 4 });
         expect(error.id).toBe('comillaSinPalabra');
         expect(error.severidad).toBe('jugador');
-        expect(error.mensaje).toBe('Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja"');
+        expect(error.mensaje).toBe('Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja');
       });
       
       it('parametroSinNombre', () => {
@@ -581,20 +634,20 @@ describe('errores.ts', () => {
     
     describe('Posición del error', () => {
       it('incluye línea y columna cuando se proporcionan', () => {
-        const error = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
         expect(error.id).toBe('caracterNoValido');
         expect(error.linea).toBe(3);
         expect(error.columna).toBe(5);
       });
       
       it('usa null para línea y columna cuando no se proporcionan', () => {
-        const error = crearError('caracterNoValido', {});
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 });
         expect(error.linea).toBeNull();
         expect(error.columna).toBeNull();
       });
       
       it('permite solo línea sin columna', () => {
-        const error = crearError('caracterNoValido', {}, { linea: 10 });
+        const error = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 10 });
         expect(error.linea).toBe(10);
         expect(error.columna).toBeNull();
       });
@@ -672,8 +725,8 @@ describe('errores.ts', () => {
       });
       
       it('dos invocaciones idénticas con posición producen el mismo texto', () => {
-        const error1 = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
-        const error2 = crearError('caracterNoValido', {}, { linea: 3, columna: 5 });
+        const error1 = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
+        const error2 = crearError('caracterNoValido', { caracter: '&', linea: 3 }, { linea: 3, columna: 5 });
         
         expect(error1.mensaje).toBe(error2.mensaje);
         expect(error1.linea).toBe(error2.linea);
@@ -808,8 +861,8 @@ describe('errores.ts', () => {
     it('todos los mensajes están en español', () => {
       const errores: Array<{ id: IdError; mensaje: string }> = [
         { id: 'caracterNoValido', mensaje: 'No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.' },
-        { id: 'numeroMalFormado', mensaje: 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5' },
-        { id: 'comillaSinPalabra', mensaje: 'Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja"' },
+        { id: 'numeroMalFormado', mensaje: crearError('numeroMalFormado', { escrito: '10.5.3', linea: 2, motivo: 'variosSeparadores' }).mensaje },
+        { id: 'comillaSinPalabra', mensaje: 'Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja' },
       ];
       
       // Verificar que contienen texto en español
@@ -1064,8 +1117,12 @@ describe('Property 11: forma de los mensajes del catálogo', () => {
     const palabras = ['AVANSA', 'PINTA', 'REPIT', 'FD', 'RT', 'XY', 'GIRADRECHA'];
     const nombres = ['REPITE', 'AVANZA', 'GIRADERECHA', 'CENTRO', 'SUBELAPIZ'];
     const opciones: Array<() => ErrorKiroLogo> = [
-      () => crearError('caracterNoValido', {}),
-      () => crearError('numeroMalFormado', {}),
+      () => crearError('caracterNoValido', { caracter: prng.elegir(['&', '@', '%', '¿', '🐢']), linea: prng.entero(1, 40) }),
+      () => crearError('numeroMalFormado', {
+        escrito: prng.elegir(['10.5.3', '10,', '0.00001', '1,23456', '100000000', '1'.repeat(60) + ',5']),
+        linea: prng.entero(1, 200),
+        motivo: prng.elegir<MotivoNumero>(['variosSeparadores', 'separadorSinCifra', 'demasiadosDecimales', 'fueraDeRango']),
+      }),
       () => crearError('comillaSinPalabra', { linea: prng.entero(1, 40) }),
       () => crearError('parametroSinNombre', { linea: prng.entero(1, 40) }),
       () => crearError('palabraDesconocidaConSugerencia', { escrita: prng.elegir(palabras), sugerencia: prng.elegir(nombres) }),

@@ -212,7 +212,7 @@ describe('globo-kiro · mensajes del catálogo', () => {
 
   it('no agrega nombre de excepción ni traza ni código', () => {
     const { globo } = montar();
-    const e = crearError('caracterNoValido', {});
+    const e = crearError('caracterNoValido', { caracter: '&', linea: 3 });
     globo.mostrarMensajes([e]);
     expect(globo.texto()).toBe(e.mensaje);
   });

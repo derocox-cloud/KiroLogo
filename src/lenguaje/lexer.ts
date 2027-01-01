@@ -3,7 +3,7 @@
 // Acumula errores del catálogo sin detenerse en el primero.
 
 import { buscarComando, normalizarPalabra } from './vocabulario.js';
-import { crearError, type ErrorKiroLogo } from './errores.js';
+import { crearError, type ErrorKiroLogo, type MotivoNumero } from './errores.js';
 
 // ============================================================================
 // Tipos del token
@@ -179,10 +179,11 @@ export function analizarLexico(texto: string): ResultadoLexico {
     }
 
     // Cualquier otro carácter: error, se descarta y se continúa.
-    errores.push(
-      crearError('caracterNoValido', {}, { linea: cursor.linea, columna: cursor.columna }),
-    );
-    avanzar(cursor);
+    // Por punto de código: un emoji ocupa dos unidades UTF-16 y se nombra entero en un solo error.
+    const caracter = String.fromCodePoint(texto.codePointAt(cursor.indice)!);
+    const { linea, columna } = cursor;
+    errores.push(crearError('caracterNoValido', { caracter, linea }, { linea, columna }));
+    for (let unidad = 0; unidad < caracter.length; unidad++) avanzar(cursor);
   }
 
   // Los tokens ya salen en orden de lectura; los errores también, porque el
@@ -337,9 +338,13 @@ function leerNumero(cursor: Cursor): ResultadoToken {
     }
   }
 
-  // Validar la forma: parte entera, un único separador, parte decimal opcional.
-  if (!numeroBienFormado(original)) {
-    return { ok: false, error: crearError('numeroMalFormado', {}, { linea, columna }) };
+  // El lexer solo pasa los datos del error; el texto se arma en errores.ts.
+  const motivo = motivoNumeroInvalido(original);
+  if (motivo !== null) {
+    return {
+      ok: false,
+      error: crearError('numeroMalFormado', { escrito: original, linea, motivo }, { linea, columna }),
+    };
   }
 
   // Convertir a número usando el punto como separador canónico.
@@ -353,32 +358,36 @@ function leerNumero(cursor: Cursor): ResultadoToken {
 }
 
 /**
- * Comprueba que un fragmento numérico es válido: sin signo, al menos un dígito a
- * cada lado del único separador, hasta 4 decimales, y valor de 0 a 999 999.
+ * Clasifica un fragmento numérico y devuelve por qué no es un número válido, o
+ * `null` si lo es. Un número válido no tiene signo, lleva a lo sumo un separador
+ * decimal con al menos una cifra a cada lado, hasta 4 decimales y vale de 0 a
+ * 999 999.
+ *
+ * El fragmento solo contiene cifras y separadores y siempre empieza con una cifra
+ * (así lo consume `leerNumero`), de modo que nunca falta la cifra a la izquierda.
+ *
+ * Si hay varios motivos, gana el primero en este orden: varios separadores,
+ * separador sin cifra a la derecha, demasiados decimales, fuera de rango. La forma
+ * va antes que el valor porque el jugador tiene que corregir cómo escribió el
+ * número antes de pensar en su tamaño.
  */
-function numeroBienFormado(fragmento: string): boolean {
-  // Debe contener solo dígitos y a lo sumo un separador decimal.
+function motivoNumeroInvalido(fragmento: string): MotivoNumero | null {
   let separadores = 0;
   for (const c of fragmento) {
     if (esSeparadorDecimal(c)) separadores += 1;
-    else if (!esDigito(c)) return false;
   }
-  if (separadores > 1) return false;
+  if (separadores > 1) return 'variosSeparadores';
 
-  if (separadores === 0) {
-    // Solo parte entera: al menos un dígito (garantizado porque empezó con dígito).
-    const entero = Number(fragmento);
-    return Number.isInteger(entero) && entero >= 0 && entero <= 999_999;
+  if (separadores === 1) {
+    const posicion = fragmento.search(/[.,]/);
+    const parteDecimal = fragmento.slice(posicion + 1);
+    if (parteDecimal.length === 0) return 'separadorSinCifra';
+    if (parteDecimal.length > 4) return 'demasiadosDecimales';
   }
 
-  // Con separador: dígitos a ambos lados, hasta 4 decimales.
-  const posicion = fragmento.search(/[.,]/);
-  const parteEntera = fragmento.slice(0, posicion);
-  const parteDecimal = fragmento.slice(posicion + 1);
-
-  if (parteEntera.length === 0 || parteDecimal.length === 0) return false;
-  if (parteDecimal.length > 4) return false;
-
+  // Un fragmento de cientos de cifras da Infinity; también queda fuera de rango.
   const valor = Number(fragmento.replace(',', '.'));
-  return Number.isFinite(valor) && valor >= 0 && valor <= 999_999;
+  if (!(valor <= 999_999)) return 'fueraDeRango';
+
+  return null;
 }

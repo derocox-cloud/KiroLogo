@@ -1552,7 +1552,7 @@ function analizarDefinicion(estado: Estado, tokenPara: Token): Instruccion | nul
   return nodo;
 }
 
-/** Consume el cuerpo de una definici\u00f3n rechazada hasta su FIN, sin analizarlo. */
+/** Consume el cuerpo de una definición rechazada hasta su FIN, sin analizarlo. */
 function descartarCuerpoDefinicion(estado: Estado): void {
   let corchetes = 0;
   while (!finalizado(estado)) {

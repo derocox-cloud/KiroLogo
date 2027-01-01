@@ -7,12 +7,15 @@ import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { crearPrng } from '../azar/prng.js';
 import { crearGloboKiro, type IdentidadReto } from './globo-kiro.js';
-import { crearError, type ErrorKiroLogo, type IdError } from '../lenguaje/errores.js';
+import {
+  crearError,
+  type ErrorKiroLogo,
+  type IdError,
+  type MotivoNumero,
+} from '../lenguaje/errores.js';
 
 /** Un puñado de errores sin parámetros de texto, para generar mensajes al azar. */
 const IDS_SIMPLES: readonly IdError[] = [
-  'caracterNoValido',
-  'numeroMalFormado',
   'corcheteSinCerrar',
   'corcheteDeMas',
   'guardaPasos',
@@ -22,7 +25,31 @@ const IDS_SIMPLES: readonly IdError[] = [
 ];
 
 /** Errores que necesitan la línea del programa para construir su texto. */
-const IDS_CON_LINEA: readonly IdError[] = ['comillaSinPalabra'];
+const IDS_CON_LINEA: readonly IdError[] = ['caracterNoValido', 'comillaSinPalabra', 'numeroMalFormado'];
+
+/**
+ * Números inválidos con el motivo que les corresponde. Cubre los cuatro motivos y uno de más de
+ * 20 caracteres, para que el globo también muestre el texto recortado con `…` tal cual.
+ */
+const NUMEROS_INVALIDOS: readonly { readonly escrito: string; readonly motivo: MotivoNumero }[] = [
+  { escrito: '10.5.3', motivo: 'variosSeparadores' },
+  { escrito: '10,', motivo: 'separadorSinCifra' },
+  { escrito: '0.00001', motivo: 'demasiadosDecimales' },
+  { escrito: '100000000', motivo: 'fueraDeRango' },
+  { escrito: '1234567890123456789012345', motivo: 'fueraDeRango' },
+];
+
+function errorAlAzar(id: IdError, prng: ReturnType<typeof crearPrng>): ErrorKiroLogo {
+  if (id === 'caracterNoValido') {
+    return crearError(id, { caracter: prng.elegir(['&', '@', '%', '🐢']), linea: prng.entero(1, 40) });
+  }
+  if (id === 'comillaSinPalabra') return crearError(id, { linea: prng.entero(1, 40) });
+  if (id === 'numeroMalFormado') {
+    const { escrito, motivo } = NUMEROS_INVALIDOS[prng.entero(0, NUMEROS_INVALIDOS.length - 1)]!;
+    return crearError(id, { escrito, linea: prng.entero(1, 40), motivo });
+  }
+  return crearError(id, {});
+}
 
 function erroresAlAzar(semilla: number): ErrorKiroLogo[] {
   const prng = crearPrng(semilla);
@@ -30,8 +57,7 @@ function erroresAlAzar(semilla: number): ErrorKiroLogo[] {
   const todos: readonly IdError[] = [...IDS_SIMPLES, ...IDS_CON_LINEA];
   const errores: ErrorKiroLogo[] = [];
   for (let i = 0; i < cantidad; i++) {
-    const id = todos[prng.entero(0, todos.length - 1)]!;
-    errores.push(crearError(id, id === 'comillaSinPalabra' ? { linea: prng.entero(1, 40) } : {}));
+    errores.push(errorAlAzar(todos[prng.entero(0, todos.length - 1)]!, prng));
   }
   return errores;
 }
