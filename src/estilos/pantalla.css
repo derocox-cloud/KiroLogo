@@ -525,6 +525,13 @@ textarea {
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento) 55%, transparent));
 }
 
+/* Las tortugas del jugador van sobre la superposición de «Comparar con Kiro», que tiene fondo
+   propio: así se ve la reproducción en paralelo. La leyenda empata en z-index y gana por ir
+   después en el documento. */
+#lienzo-personajes-jugador {
+  z-index: 2;
+}
+
 .kl-lienzo-pie {
   display: flex;
   flex-direction: column;

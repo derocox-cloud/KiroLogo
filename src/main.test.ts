@@ -4202,3 +4202,46 @@ describe('pantalla.css · estilo del mensaje de divergencia', () => {
     expect(contraste(textoBoton, fondoBoton), `botón ${textoBoton} sobre ${fondoBoton}`).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('pantalla.css · apilado de las capas de «Tu figura»', () => {
+  const CSS = readFileSync(join(RAIZ_SRC, 'estilos', 'pantalla.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const pagina = new DOMParser().parseFromString(readFileSync(join(RAIZ_SRC, '..', 'juego.html'), 'utf8'), 'text/html');
+
+  /** `z-index` que pantalla.css declara para el elemento: gana la especificidad y, al empatar, el orden. */
+  function zIndex(elemento: Element): number {
+    let ganador = { peso: -1, valor: 0 };
+    for (const [, selectores, cuerpo] of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const valor = /(?:^|;)\s*z-index\s*:\s*(-?\d+)/.exec(cuerpo!);
+      if (valor === null) continue;
+      for (const selector of selectores!.split(',').map((s) => s.trim())) {
+        if (selector.includes('::') || !elemento.matches(selector)) continue;
+        const ids = selector.match(/#[\w-]+/g)?.length ?? 0;
+        const clases = selector.match(/\.[\w-]+|\[[^\]]*\]/g)?.length ?? 0;
+        const peso = ids * 100 + clases * 10;
+        if (peso >= ganador.peso) ganador = { peso, valor: Number(valor[1]) };
+      }
+    }
+    return ganador.valor;
+  }
+
+  /** ¿Se pinta `arriba` sobre `abajo`? Son hermanos posicionados: manda z-index y luego el DOM. */
+  function tapa(arriba: string, abajo: string): boolean {
+    const a = pagina.getElementById(arriba)!;
+    const b = pagina.getElementById(abajo)!;
+    expect(a.parentElement).toBe(b.parentElement);
+    const diferencia = zIndex(a) - zIndex(b);
+    if (diferencia !== 0) return diferencia > 0;
+    return (b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  }
+
+  it('las tortugas del jugador se ven sobre la superposición', () => {
+    expect(tapa('lienzo-personajes-jugador', 'lienzo-superposicion')).toBe(true);
+  });
+
+  it('la leyenda queda sobre las tortugas y la superposición, sin bloquear clics', () => {
+    expect(tapa('ranura-leyenda', 'lienzo-personajes-jugador')).toBe(true);
+    expect(tapa('ranura-leyenda', 'lienzo-superposicion')).toBe(true);
+    expect(/\.kl-leyenda-ranura\s*\{[^}]*pointer-events\s*:\s*none/.test(CSS)).toBe(true);
+    expect(/\.kl-capa\s*\{[^}]*pointer-events\s*:\s*none/.test(CSS)).toBe(true);
+  });
+});
