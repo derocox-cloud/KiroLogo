@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   IdError,
+  MotivoNumero,
   SeveridadError,
   ErrorKiroLogo,
   crearError,
@@ -127,7 +128,7 @@ describe('errores.ts', () => {
   // ==========================================================================
   
   describe('crearError', () => {
-    describe('Errores léxicos (sin parámetros)', () => {
+    describe('Errores léxicos', () => {
       it('caracterNoValido', () => {
         const error = crearError('caracterNoValido', {});
         expect(error.id).toBe('caracterNoValido');
@@ -137,11 +138,54 @@ describe('errores.ts', () => {
         expect(error.columna).toBeNull();
       });
       
-      it('numeroMalFormado', () => {
-        const error = crearError('numeroMalFormado', {});
-        expect(error.id).toBe('numeroMalFormado');
-        expect(error.severidad).toBe('jugador');
-        expect(error.mensaje).toBe('No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5');
+      describe('numeroMalFormado', () => {
+        // El ejemplo del mensaje usa el separador que escribió el jugador; fueraDeRango
+        // no lleva ejemplo con separador.
+        it.each([
+          ['variosSeparadores', '10.5.3', 2, 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5'],
+          ['variosSeparadores', '1,2,3', 7, 'No entiendo el número 1,2,3 de la línea 7. Lleva un solo separador decimal, así: 10,5'],
+          ['separadorSinCifra', '10.', 1, 'No entiendo el número 10. de la línea 1. Después del separador va al menos una cifra, así: 10.5'],
+          ['separadorSinCifra', '10,', 3, 'No entiendo el número 10, de la línea 3. Después del separador va al menos una cifra, así: 10,5'],
+          ['demasiadosDecimales', '0.00001', 1, 'No entiendo el número 0.00001 de la línea 1. Lleva como mucho 4 decimales, así: 3.1416'],
+          ['demasiadosDecimales', '1,23456', 12, 'No entiendo el número 1,23456 de la línea 12. Lleva como mucho 4 decimales, así: 3,1416'],
+          ['fueraDeRango', '1000000.5', 4, 'No entiendo el número 1000000.5 de la línea 4. El más grande que puedo usar es 999999.'],
+          ['fueraDeRango', '1000000,5', 5, 'No entiendo el número 1000000,5 de la línea 5. El más grande que puedo usar es 999999.'],
+          ['fueraDeRango', '100000000', 1, 'No entiendo el número 100000000 de la línea 1. El más grande que puedo usar es 999999.'],
+        ] as const)('%s con %s en la línea %i', (motivo, escrito, linea, esperado) => {
+          const error = crearError('numeroMalFormado', { escrito, linea, motivo });
+          expect(error.id).toBe('numeroMalFormado');
+          expect(error.severidad).toBe('jugador');
+          expect(error.mensaje).toBe(esperado);
+        });
+
+        it('muestra completo un número de 20 caracteres, sin «…»', () => {
+          const escrito = '1'.repeat(20);
+          const error = crearError('numeroMalFormado', { escrito, linea: 1, motivo: 'fueraDeRango' });
+          expect(error.mensaje).toBe(`No entiendo el número ${escrito} de la línea 1. El más grande que puedo usar es 999999.`);
+          expect(error.mensaje).not.toContain('…');
+        });
+
+        it('recorta a 20 caracteres y agrega «…» un número de 21', () => {
+          const escrito = '12345678901234567890' + '9';
+          const error = crearError('numeroMalFormado', { escrito, linea: 1, motivo: 'fueraDeRango' });
+          expect(error.mensaje).toBe('No entiendo el número 12345678901234567890… de la línea 1. El más grande que puedo usar es 999999.');
+        });
+
+        it('toma el primer separador del número completo aunque quede fuera del recorte', () => {
+          const escrito = '1'.repeat(25) + ',5,3';
+          const error = crearError('numeroMalFormado', { escrito, linea: 9, motivo: 'variosSeparadores' });
+          expect(error.mensaje).toBe(`No entiendo el número ${'1'.repeat(20)}… de la línea 9. Lleva un solo separador decimal, así: 10,5`);
+        });
+
+        it.each([
+          ['escrito vacío', { escrito: '', linea: 1, motivo: 'variosSeparadores' }],
+          ['línea 0', { escrito: '10.5.3', linea: 0, motivo: 'variosSeparadores' }],
+          ['línea no entera', { escrito: '10.5.3', linea: 1.5, motivo: 'variosSeparadores' }],
+          ['motivo desconocido', { escrito: '10.5.3', linea: 1, motivo: 'otroMotivo' as MotivoNumero }],
+        ] as const)('devuelve solicitudDeErrorInvalida con %s', (_nombre, parametros) => {
+          const error = crearError('numeroMalFormado', parametros);
+          expect(error.id).toBe('solicitudDeErrorInvalida');
+        });
       });
       
       it('comillaSinPalabra', () => {
@@ -808,7 +852,7 @@ describe('errores.ts', () => {
     it('todos los mensajes están en español', () => {
       const errores: Array<{ id: IdError; mensaje: string }> = [
         { id: 'caracterNoValido', mensaje: 'No entiendo el carácter «&» de la línea 3. En KiroLogo no se usa.' },
-        { id: 'numeroMalFormado', mensaje: 'No entiendo el número 10.5.3 de la línea 2. Lleva un solo separador decimal, así: 10.5' },
+        { id: 'numeroMalFormado', mensaje: crearError('numeroMalFormado', { escrito: '10.5.3', linea: 2, motivo: 'variosSeparadores' }).mensaje },
         { id: 'comillaSinPalabra', mensaje: 'Hay una comilla sola en la línea 4. Después de la comilla va una palabra, así: "naranja' },
       ];
       
@@ -1065,7 +1109,11 @@ describe('Property 11: forma de los mensajes del catálogo', () => {
     const nombres = ['REPITE', 'AVANZA', 'GIRADERECHA', 'CENTRO', 'SUBELAPIZ'];
     const opciones: Array<() => ErrorKiroLogo> = [
       () => crearError('caracterNoValido', {}),
-      () => crearError('numeroMalFormado', {}),
+      () => crearError('numeroMalFormado', {
+        escrito: prng.elegir(['10.5.3', '10,', '0.00001', '1,23456', '100000000', '1'.repeat(60) + ',5']),
+        linea: prng.entero(1, 200),
+        motivo: prng.elegir<MotivoNumero>(['variosSeparadores', 'separadorSinCifra', 'demasiadosDecimales', 'fueraDeRango']),
+      }),
       () => crearError('comillaSinPalabra', { linea: prng.entero(1, 40) }),
       () => crearError('parametroSinNombre', { linea: prng.entero(1, 40) }),
       () => crearError('palabraDesconocidaConSugerencia', { escrita: prng.elegir(palabras), sugerencia: prng.elegir(nombres) }),

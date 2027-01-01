@@ -170,25 +170,130 @@ describe('lexer', () => {
       expect(errores[0]!.id).toBe('numeroMalFormado');
       expect(errores[0]!.linea).toBe(1);
       expect(errores[0]!.columna).toBe(1);
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 10.5.3 de la línea 1. Lleva un solo separador decimal, así: 10.5',
+      );
     });
 
     it('reporta numeroMalFormado con separador sin dígito a la derecha', () => {
       const { errores } = analizarLexico('10,');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 10, de la línea 1. Después del separador va al menos una cifra, así: 10,5',
+      );
     });
 
     it('reporta numeroMalFormado con más de 4 decimales', () => {
       const { errores } = analizarLexico('1,23456');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 1,23456 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      );
     });
 
     it('reporta numeroMalFormado con valor mayor que 999999', () => {
       const { errores } = analizarLexico('1000000');
       expect(errores).toHaveLength(1);
       expect(errores[0]!.id).toBe('numeroMalFormado');
+      expect(errores[0]!.mensaje).toBe(
+        'No entiendo el número 1000000 de la línea 1. El más grande que puedo usar es 999999.',
+      );
     });
+  });
+
+  // ==========================================================================
+  // Casos límite de la forma de los números
+  // ==========================================================================
+
+  describe('casos límite de numeroMalFormado', () => {
+    it.each(['999999', '1,2345'])('acepta %s como número válido', (entrada) => {
+      const { tokens, errores } = analizarLexico(entrada);
+      expect(errores).toHaveLength(0);
+      expect(tokens).toHaveLength(1);
+      expect(tokens[0]!.tipo).toBe('numero');
+      expect(tokens[0]!.textoOriginal).toBe(entrada);
+    });
+
+    const invalidos: ReadonlyArray<{ entrada: string; mensaje: string }> = [
+      {
+        entrada: '999999,5',
+        mensaje: 'No entiendo el número 999999,5 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        entrada: '1000000',
+        mensaje: 'No entiendo el número 1000000 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        entrada: '1,23456',
+        mensaje: 'No entiendo el número 1,23456 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      },
+      {
+        entrada: '10.,5',
+        mensaje: 'No entiendo el número 10.,5 de la línea 1. Lleva un solo separador decimal, así: 10.5',
+      },
+    ];
+
+    for (const { entrada, mensaje } of invalidos) {
+      it(`rechaza ${entrada} con su motivo`, () => {
+        const { tokens, errores } = analizarLexico(entrada);
+        expect(tokens).toHaveLength(0);
+        expect(errores).toHaveLength(1);
+        expect(errores[0]!.id).toBe('numeroMalFormado');
+        expect(errores[0]!.columna).toBe(1);
+        expect(errores[0]!.mensaje).toBe(mensaje);
+      });
+    }
+  });
+
+  // ==========================================================================
+  // Mensaje de numeroMalFormado: número escrito, línea real y motivo
+  // ==========================================================================
+
+  describe('mensaje de numeroMalFormado', () => {
+    // El jugador solo lee el texto del globo: tiene que nombrar su número, su línea y qué regla
+    // rompió, con el ejemplo escrito en el mismo separador que usó.
+    const casos: ReadonlyArray<{ programa: string; linea: number; mensaje: string }> = [
+      {
+        programa: 'AVANZA 100000000',
+        linea: 1,
+        mensaje: 'No entiendo el número 100000000 de la línea 1. El más grande que puedo usar es 999999.',
+      },
+      {
+        programa: 'ESCRIBE 0.00001',
+        linea: 1,
+        mensaje: 'No entiendo el número 0.00001 de la línea 1. Lleva como mucho 4 decimales, así: 3.1416',
+      },
+      {
+        programa: 'AV 10\nAV 1,2,3',
+        linea: 2,
+        mensaje: 'No entiendo el número 1,2,3 de la línea 2. Lleva un solo separador decimal, así: 10,5',
+      },
+      {
+        programa: 'AV 10,',
+        linea: 1,
+        mensaje:
+          'No entiendo el número 10, de la línea 1. Después del separador va al menos una cifra, así: 10,5',
+      },
+      {
+        // Rompe dos reglas; los decimales se corrigen antes que el tamaño.
+        programa: 'AV 1000000,12345',
+        linea: 1,
+        mensaje:
+          'No entiendo el número 1000000,12345 de la línea 1. Lleva como mucho 4 decimales, así: 3,1416',
+      },
+    ];
+
+    for (const { programa, linea, mensaje } of casos) {
+      it(`explica el número de ${JSON.stringify(programa)} con su línea y su motivo`, () => {
+        const { errores } = analizarLexico(programa);
+        expect(errores).toHaveLength(1);
+        expect(errores[0]!.id).toBe('numeroMalFormado');
+        expect(errores[0]!.linea).toBe(linea);
+        expect(errores[0]!.mensaje).toBe(mensaje);
+      });
+    }
   });
 
   // ==========================================================================
